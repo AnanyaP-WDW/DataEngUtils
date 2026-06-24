@@ -1,0 +1,166 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestLicenseKey } from "../test/license-keys";
+import {
+  applyWatermark,
+  recordCopyExport,
+  resetTrialState,
+  shouldShowFileTrialBanner,
+  shouldShowNudge,
+} from "./license";
+import { resolveLicenseModalOpen } from "./license-modal";
+import { TOOL_COMPONENTS } from "./tool-registry";
+import {
+  FREE_TOOL_IDS,
+  TOOLS,
+  getToolTier,
+  isToolLocked,
+} from "./tools";
+
+const EXPECTED_FREE_TOOL_IDS = [
+  "sql-formatter",
+  "json-formatter",
+  "yaml-json",
+  "timestamp-converter",
+  "cron-parser",
+  "jwt-debugger",
+  "regex-tester",
+  "base64",
+  "url-encode",
+  "parquet-inspector",
+] as const;
+
+const EXPECTED_PRO_TOOL_IDS = [
+  "json-to-ddl",
+  "json-to-insert",
+  "connection-string-parser",
+  "uuid-generator",
+  "text-diff",
+  "jsonl-inspector",
+  "avro-file-inspector",
+  "csv-to-parquet",
+  "parquet-to-csv",
+  "merge-csvs-to-parquet",
+] as const;
+
+const memory: Record<string, unknown> = {};
+
+vi.mock("@tauri-apps/plugin-store", () => ({
+  LazyStore: vi.fn(function MockLazyStore() {
+    return {
+      get: vi.fn(async (key: string) => memory[key]),
+      set: vi.fn(async (key: string, value: unknown) => {
+        memory[key] = value;
+      }),
+      save: vi.fn(async () => undefined),
+    };
+  }),
+}));
+
+const {
+  activateLicense,
+  getLicenseState,
+} = await import("./license");
+
+function lockedToolIds(licensed: boolean): string[] {
+  return TOOLS.filter((tool) => isToolLocked(tool.id, licensed)).map(
+    (tool) => tool.id,
+  );
+}
+
+function unlockedToolIds(licensed: boolean): string[] {
+  return TOOLS.filter((tool) => !isToolLocked(tool.id, licensed)).map(
+    (tool) => tool.id,
+  );
+}
+
+describe("MDP_5 demo/pro QA", () => {
+  beforeEach(() => {
+    for (const key of Object.keys(memory)) {
+      delete memory[key];
+    }
+  });
+
+  describe("inventory completeness", () => {
+    it("registers a component for every tool definition", () => {
+      expect(TOOLS).toHaveLength(20);
+      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(20);
+      for (const tool of TOOLS) {
+        expect(TOOL_COMPONENTS[tool.id]).toBeDefined();
+      }
+    });
+  });
+
+  describe("pro mode with a valid test license", () => {
+    it("activates offline and unlocks all 20 tools", async () => {
+      const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
+      const activated = await activateLicense(key);
+
+      expect(activated.licensed).toBe(true);
+      expect(activated.licenseEmail).toBe("qa@dataengutils.com");
+      expect((await getLicenseState()).licensed).toBe(true);
+      expect(unlockedToolIds(true)).toHaveLength(20);
+      expect(lockedToolIds(true)).toEqual([]);
+    });
+
+    it("shows no sidebar locks, modal, watermark, or file trial banner", () => {
+      expect(lockedToolIds(true)).toEqual([]);
+      expect(resolveLicenseModalOpen(true, "nudge")).toBe(false);
+      expect(resolveLicenseModalOpen(true, "locked")).toBe(false);
+      expect(applyWatermark("output", 100, true)).toBe("output");
+      expect(shouldShowNudge(10, true)).toBe(false);
+      expect(shouldShowNudge(20, true)).toBe(false);
+      expect(shouldShowFileTrialBanner(true)).toBe(false);
+    });
+  });
+
+  describe("demo mode without a license", () => {
+    it("keeps exactly 10 free tools usable and 10 pro tools locked", () => {
+      expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
+      expect(unlockedToolIds(false).sort()).toEqual(
+        [...EXPECTED_FREE_TOOL_IDS].sort(),
+      );
+      expect(lockedToolIds(false).sort()).toEqual(
+        [...EXPECTED_PRO_TOOL_IDS].sort(),
+      );
+    });
+
+    it("only keeps parquet inspector free among parquet tools", () => {
+      expect(getToolTier("parquet-inspector")).toBe("free");
+      expect(getToolTier("csv-to-parquet")).toBe("pro");
+      expect(getToolTier("parquet-to-csv")).toBe("pro");
+      expect(getToolTier("merge-csvs-to-parquet")).toBe("pro");
+    });
+
+    it("shows 10 sidebar lock affordances for pro tools", () => {
+      expect(lockedToolIds(false)).toHaveLength(10);
+    });
+
+    it("still applies demo trial signals on free tools", () => {
+      expect(shouldShowFileTrialBanner(false)).toBe(true);
+      expect(applyWatermark("output", 30, false)).toContain("DataEngUtils");
+      expect(shouldShowNudge(10, false)).toBe(true);
+      expect(resolveLicenseModalOpen(false, "locked")).toBe(true);
+    });
+  });
+
+  describe("dev reset returns the app to demo", () => {
+    it("clears license, copy count, and re-locks pro tools after resetTrialState", async () => {
+      const key = await createTestLicenseKey();
+      await activateLicense(key);
+      await recordCopyExport();
+      await recordCopyExport();
+
+      const reset = await resetTrialState();
+      const persisted = await getLicenseState();
+
+      expect(reset.licensed).toBe(false);
+      expect(reset.copyCount).toBe(0);
+      expect(reset.licenseKey).toBeNull();
+      expect(reset.licenseEmail).toBeNull();
+      expect(reset.licenseType).toBeNull();
+      expect(persisted).toEqual(reset);
+      expect(lockedToolIds(false)).toHaveLength(10);
+      expect(unlockedToolIds(false)).toHaveLength(10);
+    });
+  });
+});

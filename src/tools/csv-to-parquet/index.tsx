@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useState } from "react";
+import { FileToolResult } from "../../components/FileToolResult";
+import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { SchemaTable } from "../../components/SchemaTable";
+import { ToolError } from "../../components/ToolError";
+import { useToolLock } from "../../hooks/useToolLock";
+import { formatInvokeError } from "../../lib/dev-log";
+import type { ToolComponentProps } from "../../lib/tool-types";
+import {
+  csvToParquet,
+  previewCsvSchema,
+  promptSavePath,
+  showInFinder,
+  swapExtension,
+  type ConversionResult,
+  type CsvReadDelimiter,
+  type FieldInfo,
+  type ParquetCompression,
+} from "../../lib/tauri";
+import {
+  COMPRESSION_OPTIONS,
+  DEFAULT_COMPRESSION,
+  READ_DELIMITER_OPTIONS,
+} from "./config";
+
+export function CsvToParquetTool(_props: ToolComponentProps) {
+  const { requireUnlock } = useToolLock("csv-to-parquet");
+  const [files, setFiles] = useState<SelectedFile[]>([]);
+  const [hasHeader, setHasHeader] = useState(true);
+  const [compression, setCompression] = useState<ParquetCompression>(DEFAULT_COMPRESSION);
+  const [delimiter, setDelimiter] = useState<CsvReadDelimiter>("auto");
+  const [skipRows, setSkipRows] = useState(0);
+  const [schema, setSchema] = useState<FieldInfo[]>([]);
+  const [result, setResult] = useState<ConversionResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setSchema([]);
+    setResult(null);
+    setError(null);
+  }, [files]);
+
+  const previewSchema = useCallback(async () => {
+    if (!files[0]) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const preview = await previewCsvSchema(files[0].path, hasHeader, delimiter, skipRows);
+      setSchema(preview.fields);
+    } catch (previewError) {
+      setError(formatInvokeError(previewError, "Schema preview failed"));
+    } finally {
+      setBusy(false);
+    }
+  }, [delimiter, files, hasHeader, skipRows]);
+
+  const convert = useCallback(async () => {
+    if (!files[0]) return;
+    const outputPath = await promptSavePath({
+      title: "Save Parquet file",
+      defaultPath: swapExtension(files[0].path, "parquet"),
+      extension: "parquet",
+      filterName: "Parquet",
+    });
+    if (!outputPath) return;
+
+    setBusy(true);
+    setError(null);
+    try {
+      const output = await csvToParquet({
+        inputPath: files[0].path,
+        outputPath,
+        hasHeader,
+        compression,
+        delimiter,
+        skipRows,
+      });
+      setResult(output);
+    } catch (convertError) {
+      setError(formatInvokeError(convertError, "Conversion failed"));
+    } finally {
+      setBusy(false);
+    }
+  }, [compression, delimiter, files, hasHeader, skipRows]);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4">
+      <div>
+        <h2 className="text-lg font-semibold text-[var(--text-primary)]">CSV → Parquet</h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
+          Convert CSV to Parquet.
+        </p>
+      </div>
+
+      <FileToolZone
+        files={files}
+        onFilesChange={setFiles}
+        accept={[".csv", ".tsv", ".txt"]}
+        label="Drop CSV or browse"
+        guardInteract={requireUnlock}
+      />
+
+      <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--text-secondary)]">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={hasHeader}
+            onChange={(event) => setHasHeader(event.target.checked)}
+          />
+          Has header row
+        </label>
+        <label className="flex items-center gap-2">
+          Compression
+          <select
+            value={compression}
+            onChange={(event) =>
+              setCompression(event.target.value as ParquetCompression)
+            }
+            className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2 py-1"
+          >
+            {COMPRESSION_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Delimiter
+          <select
+            value={delimiter}
+            onChange={(event) => setDelimiter(event.target.value as CsvReadDelimiter)}
+            className="rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2 py-1"
+          >
+            {READ_DELIMITER_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Skip leading rows
+          <input
+            type="number"
+            min={0}
+            value={skipRows}
+            onChange={(event) =>
+              setSkipRows(Math.max(0, Number(event.target.value) || 0))
+            }
+            className="w-20 rounded-md border border-[var(--border)] bg-[var(--bg-input)] px-2 py-1"
+          />
+        </label>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={!files[0] || busy}
+          onClick={() => void previewSchema()}
+          className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+        >
+          Preview Schema
+        </button>
+        <button
+          type="button"
+          disabled={!files[0] || busy}
+          onClick={() => void convert()}
+          className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+        >
+          {busy ? "Working..." : "Convert and Save"}
+        </button>
+      </div>
+
+      {error && <ToolError error={{ message: error }} />}
+      {schema.length > 0 && <SchemaTable fields={schema} />}
+      <FileToolResult
+        result={result}
+        onShowInFinder={(path) => void showInFinder(path)}
+      />
+    </div>
+  );
+}
