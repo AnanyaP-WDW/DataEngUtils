@@ -1,6 +1,6 @@
 export const LICENSE_PUBLIC_JWK = {
   crv: "Ed25519",
-  x: "keewVFcNjSvz1s3QsWfgwwc0gLfi28mcj-v13jtgwP0",
+  x: "mKw15q9crLC-8qAXchh9Dn1EQt73y2BOm6arTaKzC0w",
   kty: "OKP",
   alg: "EdDSA",
 } as const;

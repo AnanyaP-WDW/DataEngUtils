@@ -231,10 +231,11 @@ describe("path and size helpers", () => {
     expect(fileName("bare.csv")).toBe("bare.csv");
   });
 
-  it("compressionRatio reports percentage saved and never goes negative", () => {
+  it("compressionRatio reports smaller, larger, or same size correctly", () => {
     expect(compressionRatio(1000, 250)).toBe("75% smaller");
-    expect(compressionRatio(1000, 1200)).toBe("0% smaller");
-    expect(compressionRatio(0, 100)).toBe("0%");
+    expect(compressionRatio(1000, 1200)).toBe("20% larger");
+    expect(compressionRatio(1000, 1000)).toBe("same size");
+    expect(compressionRatio(0, 100)).toBe("");
   });
 });
 

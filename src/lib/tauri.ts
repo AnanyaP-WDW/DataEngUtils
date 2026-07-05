@@ -254,9 +254,12 @@ export function fileName(path: string): string {
 }
 
 export function compressionRatio(inputBytes: number, outputBytes: number): string {
-  if (inputBytes <= 0) return "0%";
-  const saved = ((inputBytes - outputBytes) / inputBytes) * 100;
-  return `${Math.max(0, Math.round(saved))}% smaller`;
+  if (inputBytes <= 0) return "";
+  const diff = ((inputBytes - outputBytes) / inputBytes) * 100;
+  const rounded = Math.round(Math.abs(diff));
+  if (diff > 0) return `${rounded}% smaller`;
+  if (diff < 0) return `${rounded}% larger`;
+  return "same size";
 }
 
 export interface PromptSavePathOptions {
