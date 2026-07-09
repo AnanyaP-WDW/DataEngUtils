@@ -40,6 +40,16 @@ const EXPECTED_PRO_TOOL_IDS = [
   "csv-to-parquet",
   "parquet-to-csv",
   "merge-csvs-to-parquet",
+  "avro-schema-validator",
+  "test-data-generator",
+  "mock-sql-data",
+  "hash-generator",
+  "gzip",
+  "csv-to-ddl",
+  "dbt-yaml-validator",
+  "json-schema-validator",
+  "data-type-inspector",
+  "sql-query-explainer",
 ] as const;
 
 const memory: Record<string, unknown> = {};
@@ -82,8 +92,8 @@ describe("MDP_5 demo/pro QA", () => {
 
   describe("inventory completeness", () => {
     it("registers a component for every tool definition", () => {
-      expect(TOOLS).toHaveLength(20);
-      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(20);
+      expect(TOOLS).toHaveLength(30);
+      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(30);
       for (const tool of TOOLS) {
         expect(TOOL_COMPONENTS[tool.id]).toBeDefined();
       }
@@ -98,7 +108,7 @@ describe("MDP_5 demo/pro QA", () => {
       expect(activated.licensed).toBe(true);
       expect(activated.licenseEmail).toBe("qa@dataengutils.com");
       expect((await getLicenseState()).licensed).toBe(true);
-      expect(unlockedToolIds(true)).toHaveLength(20);
+      expect(unlockedToolIds(true)).toHaveLength(30);
       expect(lockedToolIds(true)).toEqual([]);
     });
 
@@ -131,8 +141,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(getToolTier("merge-csvs-to-parquet")).toBe("pro");
     });
 
-    it("shows 10 sidebar lock affordances for pro tools", () => {
-      expect(lockedToolIds(false)).toHaveLength(10);
+    it("shows 20 sidebar lock affordances for pro tools", () => {
+      expect(lockedToolIds(false)).toHaveLength(20);
     });
 
     it("still applies demo trial signals on free tools", () => {
@@ -159,7 +169,7 @@ describe("MDP_5 demo/pro QA", () => {
       expect(reset.licenseEmail).toBeNull();
       expect(reset.licenseType).toBeNull();
       expect(persisted).toEqual(reset);
-      expect(lockedToolIds(false)).toHaveLength(10);
+      expect(lockedToolIds(false)).toHaveLength(20);
       expect(unlockedToolIds(false)).toHaveLength(10);
     });
   });

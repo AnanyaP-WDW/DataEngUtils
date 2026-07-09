@@ -253,6 +253,18 @@ export function fileName(path: string): string {
   return normalized.slice(normalized.lastIndexOf("/") + 1);
 }
 
+export async function gzipCompress(input: string): Promise<string> {
+  return invokeWithDevLog<string>("gzip_compress", { input }, "gzip_compress");
+}
+
+export async function gzipDecompress(input: string): Promise<string> {
+  return invokeWithDevLog<string>(
+    "gzip_decompress",
+    { input },
+    "gzip_decompress",
+  );
+}
+
 export function compressionRatio(inputBytes: number, outputBytes: number): string {
   if (inputBytes <= 0) return "";
   const diff = ((inputBytes - outputBytes) / inputBytes) * 100;
