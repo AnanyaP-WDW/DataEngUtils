@@ -29,6 +29,6 @@ anyhow = "1"
 # Data tools (compile-only for M0; used in later milestones)
 polars = { version = "0.46", features = ["lazy", "parquet", "csv", "ipc", "dtype-datetime", "dtype-date", "streaming", "diagonal_concat"] }
 polars-parquet = "0.46"
-apache-avro = "0.17"
+apache-avro = { version = "0.17", features = ["snappy", "zstandard"] }
 flate2 = "1.0"
 base64 = "0.22"

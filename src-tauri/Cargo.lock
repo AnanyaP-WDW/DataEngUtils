@@ -79,6 +79,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aef82843a0ec9f8b19567445ad2421ceeb1d711514384bdd3d49fe37102ee13"
 dependencies = [
  "bigdecimal",
+ "crc32fast",
  "digest",
  "libflate",
  "log",
@@ -89,11 +90,13 @@ dependencies = [
  "serde",
  "serde_bytes",
  "serde_json",
+ "snap",
  "strum",
  "strum_macros",
  "thiserror 1.0.69",
  "typed-builder",
  "uuid",
+ "zstd",
 ]
 
 [[package]]
