@@ -1,5 +1,5 @@
-/// Dev-only logging helpers. All output is gated behind `cfg!(debug_assertions)` so
-/// release builds (`tauri build`) produce no terminal noise.
+//! Dev-only logging helpers. All output is gated behind `cfg!(debug_assertions)` so
+//! release builds (`tauri build`) produce no terminal noise.
 
 pub fn enabled() -> bool {
     cfg!(debug_assertions)
@@ -30,6 +30,7 @@ pub fn error(scope: &str, message: &str) {
 }
 
 /// Log a command failure and return the message for `Err(...)`.
+#[allow(dead_code)]
 pub fn command_err(scope: &str, context: &str, err: impl std::fmt::Display) -> String {
     let msg = format!("{context}: {err}");
     error(scope, &msg);

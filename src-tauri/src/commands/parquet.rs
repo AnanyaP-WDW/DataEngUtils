@@ -153,7 +153,7 @@ fn parse_delimiter(value: &str) -> u8 {
 /// Detect the most likely CSV delimiter by inspecting the first non-empty line
 /// at or after `skip_rows`. Reads line-by-line so multi-GB files stay cheap.
 fn detect_delimiter(path: &str, skip_rows: usize) -> u8 {
-    const CANDIDATES: [u8; 4] = [b',', b';', b'\t', b'|'];
+    const CANDIDATES: [u8; 4] = *b",;\t|";
     let file = match fs::File::open(path) {
         Ok(file) => file,
         Err(_) => return b',',
@@ -909,6 +909,7 @@ pub async fn parquet_to_csv(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn merge_csvs_to_parquet(
     app: AppHandle,
     input_paths: Vec<String>,
