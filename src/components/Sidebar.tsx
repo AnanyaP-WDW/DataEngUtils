@@ -2,7 +2,7 @@ import { groupToolsByCategory, isToolLocked, type ToolDefinition } from "../lib/
 
 interface SidebarProps {
   tools: ToolDefinition[];
-  activeToolId: string;
+  activeToolId: string | null;
   licensed: boolean;
   onSelectTool: (toolId: string) => void;
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppLogo } from "./components/AppLogo";
 import { Header } from "./components/Header";
 import { ClipboardBanner, getDetectedToolName } from "./components/ClipboardBanner";
 import { LicenseNudge } from "./components/LicenseNudge";
@@ -25,7 +26,7 @@ import { filterTools, getToolById } from "./lib/tools";
 function AppShell() {
   const { state: licenseState } = useLicense();
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeToolId, setActiveToolId] = useState("sql-formatter");
+  const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [pendingInput, setPendingInput] = useState<string | undefined>();
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemeMode>("dark");
@@ -71,13 +72,13 @@ function AppShell() {
   );
 
   useEffect(() => {
-    if (!filteredTools.some((tool) => tool.id === activeToolId)) {
-      setActiveToolId(filteredTools[0]?.id ?? "sql-formatter");
+    if (activeToolId !== null && !filteredTools.some((tool) => tool.id === activeToolId)) {
+      setActiveToolId(null);
     }
   }, [activeToolId, filteredTools]);
 
-  const activeTool = getToolById(activeToolId);
-  const ActiveToolComponent = getToolComponent(activeToolId);
+  const activeTool = activeToolId ? getToolById(activeToolId) : undefined;
+  const ActiveToolComponent = activeToolId ? getToolComponent(activeToolId) : undefined;
 
   useEffect(() => {
     if (theme !== "system") return;
@@ -170,9 +171,25 @@ function AppShell() {
               onSplitPaneRatioChange={handleSplitPaneRatioChange}
               initialInput={pendingInput}
             />
-          ) : (
+          ) : searchQuery ? (
             <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--text-muted)]">
-              Select a tool from the sidebar.
+              No tools matched{" "}
+              <span className="font-medium text-[var(--text-secondary)]">&ldquo;{searchQuery}&rdquo;</span>
+            </div>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-6">
+              <AppLogo className="size-10 drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.12)] dark:drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.35)]" />
+              <div className="flex flex-col items-center gap-1">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  DataEngUtils
+                </h2>
+                <p className="text-sm text-[var(--text-muted)]">
+                  Offline-first data engineering utilities
+                </p>
+              </div>
+              <p className="mt-2 text-xs text-[var(--text-muted)]">
+                Search a tool above, or pick one from the sidebar.
+              </p>
             </div>
           )}
         </main>
