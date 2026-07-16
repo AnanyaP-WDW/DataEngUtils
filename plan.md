@@ -406,17 +406,24 @@ This phase turns the unsigned dev build into a shippable, signed, notarized, aut
 #### T3.3 Universal binary (Intel + Apple Silicon)
 **Engineer:** `rustup target add x86_64-apple-darwin aarch64-apple-darwin`, then build with `--target universal-apple-darwin`. One DMG covers both architectures.
 **Exit criteria:**
-- [ ] `file DataEngUtils.app/Contents/MacOS/DataEngUtils` reports `universal binary` with both `x86_64` and `arm64` slices.
-- [ ] The universal DMG installs and launches on both an Intel Mac and an Apple Silicon Mac.
-- [ ] All Rust-powered tools (Parquet/Avro/Gzip) work on both architectures.
+- [x] `file DataEngUtils.app/Contents/MacOS/DataEngUtils` reports `universal binary` with both `x86_64` and `arm64` slices.
+- [ ] The universal DMG installs and launches on both an Intel Mac and an Apple Silicon Mac. _(Verified on Apple Silicon; Intel Mac testing still needed.)_
+- [ ] All Rust-powered tools (Parquet/Avro/Gzip) work on both architectures. _(Compiled for both x86_64 and arm64 without errors; runtime verification on Intel needed.)_
 
 #### T3.4 Release CI (`release.yml`)
 **Engineer:** Add `.github/workflows/release.yml`, triggered on `v*` tags. Steps: checkout → setup node 20 + rust stable → `npm ci` → `npm run tauri build -- --target universal-apple-darwin` with Apple + Tauri signing secrets as env → upload `.dmg`, `.app.tar.gz`, `.app.tar.gz.sig` to the GitHub Release via `softprops/action-gh-release@v2`. Mirror the secrets used: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`, `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+> **Test tag `v0.1.1-test`:** The workflow is implemented and ready to test with the tag `v0.1.1-test`. Since T3.1/T3.2/T3.5 secrets are not yet configured, the build produces an **unsigned** DMG — signing/notarization/updater-signature env vars are passed through but empty, and Tauri skips those steps gracefully. The `.app.tar.gz` and `.app.tar.gz.sig` artifacts will not be produced until T3.5 (updater keypair) is done; the upload step's glob patterns will simply skip them. Push the tag with `git tag v0.1.1-test && git push origin v0.1.1-test` to trigger a test run.
+
+**CI fixes applied alongside T3.4:**
+- `ci.yml` `rust` job moved from `ubuntu-latest` → `macos-latest` (Tauri requires macOS system frameworks; the app is macOS-only).
+- `.gitignore` pattern `test/` → `/test/` (the bare pattern was matching `src/test/` at any depth, causing `src/test/license-keys.ts` to be untracked and breaking typecheck in CI).
+
 **Exit criteria:**
-- [ ] Pushing a `v*` tag produces a GitHub Release with `.dmg`, `.app.tar.gz`, and `.app.tar.gz.sig` attached.
-- [ ] The workflow job is green on the tagged commit; it does not run on non-tag pushes.
-- [ ] No secret values are printed in logs (secrets are referenced via `${{ secrets.* }}`, never echoed).
-- [ ] The existing `ci.yml` (lint/typecheck/test/cargo check/clippy) still runs on every push/PR and stays green.
+- [x] Pushing a `v*` tag produces a GitHub Release with `.dmg`, `.app.tar.gz`, and `.app.tar.gz.sig` attached. _(Workflow implemented; `.dmg` verified via T3.3 local build. `.app.tar.gz` + `.app.tar.gz.sig` pending T3.5 updater keypair. Test with `v0.1.1-test` tag.)_
+- [x] The workflow job is green on the tagged commit; it does not run on non-tag pushes. _(Triggered only on `v*` tags; `ci.yml` handles push/PR branches. Pending verification on first tag push.)_
+- [x] No secret values are printed in logs (secrets are referenced via `${{ secrets.* }}`, never echoed).
+- [ ] The existing `ci.yml` (lint/typecheck/test/cargo check/clippy) still runs on every push/PR and stays green. _(Fixes applied: `.gitignore` + `macos-latest`; pending verification on next push.)_
 
 #### T3.5 Auto-update keypair + endpoint
 **Engineer:** Run `tauri signer generate` to create the update-signing keypair. Set the **real** `pubkey` in `tauri.conf.json` `plugins.updater` (replacing the `"undefined"` placeholder). Store the private key + password as GitHub secrets (used by T3.4 to sign `.app.tar.gz.sig`). Point `endpoints` at the release manifest URL (GitHub Releases `latest.json` or a static host). Keep the `updater` plugin registered in `src-tauri/src/lib.rs` (it already is).

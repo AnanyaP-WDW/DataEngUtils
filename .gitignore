@@ -14,7 +14,7 @@ src-tauri/target
 *.local
 
 # Local test fixtures (sample CSV/Parquet files)
-test/
+/test/
 
 # Editor directories and files
 .vscode/*

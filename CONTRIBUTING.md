@@ -28,3 +28,21 @@ cd src-tauri && cargo check && cargo clippy -- -D warnings
 ## Milestone workflow
 
 Work follows the ordered milestones in [plan.md](./plan.md). Do not skip ahead without meeting exit criteria for the current milestone.
+
+## Building a universal macOS binary
+
+One `.app` / `.dmg` covering both Intel and Apple Silicon:
+
+```bash
+rustup target add x86_64-apple-darwin aarch64-apple-darwin
+npm run tauri build -- --target universal-apple-darwin
+```
+
+Verify both slices are present:
+
+```bash
+file src-tauri/target/universal-apple-darwin/release/bundle/macos/DataEngUtils.app/Contents/MacOS/DataEngUtils
+# → Mach-O universal binary with 2 architectures: [x86_64] [arm64]
+```
+
+Output bundles land in `src-tauri/target/universal-apple-darwin/release/bundle/`.
