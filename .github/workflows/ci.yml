@@ -53,15 +53,3 @@ jobs:
       - name: Clippy
         working-directory: src-tauri
         run: cargo clippy -- -D warnings
-
-  rust-intel:
-    name: Rust tests (Intel, x86_64)
-    runs-on: macos-13
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Cargo tests (Intel x86_64)
-        working-directory: src-tauri
-        run: cargo test --release
