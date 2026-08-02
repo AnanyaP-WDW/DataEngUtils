@@ -49,14 +49,21 @@ export function InstallHints({ open: isOpen, onClose }: InstallHintsProps) {
           unsafe.
         </p>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[13px] leading-snug text-[var(--text-secondary)]">
-          <li>Close this window and quit DataEngUtils.</li>
           <li>
-            In Finder, <span className="font-medium">right-click</span> the
-            DataEngUtils.app and choose <span className="font-medium">Open</span>.
+            If the <span className="font-medium">DMG</span> reports it is
+            &ldquo;damaged&rdquo; when first opened,{" "}
+            <span className="font-medium">right-click</span> the DMG in Finder and
+            choose <span className="font-medium">Open</span> — this is the same
+            one-time bypass Gatekeeper applies to the download.
           </li>
-          <li>In the prompt, click <span className="font-medium">Open</span> again.</li>
           <li>
-            It now launches normally. No repeats — this is a one-time step.
+            If the app itself shows the developer-verification prompt, in Finder{" "}
+            <span className="font-medium">right-click</span> DataEngUtils.app and
+            choose <span className="font-medium">Open</span>, then click{" "}
+            <span className="font-medium">Open</span> again.
+          </li>
+          <li>
+            It now launches normally. No repeats — these are one-time steps.
           </li>
         </ol>
         <div className="mt-4">

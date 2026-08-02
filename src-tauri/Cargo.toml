@@ -1,6 +1,6 @@
 [package]
 name = "dataengutils"
-version = "0.1.0"
+version = "0.2.1"
 description = "All-in-one toolbox for data engineers"
 authors = ["DataEngUtils"]
 edition = "2021"
