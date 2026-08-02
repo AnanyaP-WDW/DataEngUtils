@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppLogo } from "./components/AppLogo";
 import { Header } from "./components/Header";
 import { ClipboardBanner, getDetectedToolName } from "./components/ClipboardBanner";
+import { InstallHints } from "./components/InstallHints";
 import { LicenseNudge } from "./components/LicenseNudge";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Sidebar } from "./components/Sidebar";
@@ -33,6 +34,7 @@ function AppShell() {
   const [splitPaneRatio, setSplitPaneRatio] = useState(0.5);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [installHintsOpen, setInstallHintsOpen] = useState(false);
   const [clipboardDetection, setClipboardDetection] =
     useState<ClipboardDetection | null>(null);
   const dismissedFingerprint = useRef<string | null>(null);
@@ -61,6 +63,11 @@ function AppShell() {
       setSplitPaneRatio(settings.splitPaneRatio);
       setResolvedTheme(applyTheme(settings.theme));
       setReady(true);
+
+      if (!settings.installHintsSeen) {
+        setInstallHintsOpen(true);
+        void saveSettings({ installHintsSeen: true });
+      }
 
       await scanClipboard();
     })();
@@ -202,6 +209,7 @@ function AppShell() {
         onThemeChange={(nextTheme) => void handleThemeChange(nextTheme)}
       />
       <LicenseNudge onManageLicense={() => setSettingsOpen(true)} />
+      <InstallHints open={installHintsOpen} onClose={() => setInstallHintsOpen(false)} />
     </div>
   );
 }

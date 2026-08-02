@@ -31,22 +31,49 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build (unsigned — test tags, no Apple signing secrets yet)
-        if: ${{ secrets.APPLE_CERTIFICATE == '' }}
-        run: npm run tauri build -- --target universal-apple-darwin
-
-      - name: Build (signed — real releases)
-        if: ${{ secrets.APPLE_CERTIFICATE != '' }}
+      - name: Build
         run: npm run tauri build -- --target universal-apple-darwin
         env:
+          # Apple secrets (signed/notarized path) — empty under Option B (ad-hoc).
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Update signer — always needed to emit .app.tar.gz.sig.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Generate latest.json
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#v}"
+          # The universal app.tar.gz and its signature cover both architectures.
+          BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+          DIST="src-tauri/target/universal-apple-darwin/release/bundle/macos"
+          ARCHIVE=$(ls "$DIST"/*.app.tar.gz | head -1 | xargs basename)
+          SIGNATURE_FILE=$(ls "$DIST"/*.app.tar.gz.sig | head -1)
+          SIGNATURE=$(cat "$SIGNATURE_FILE")
+          cat > latest.json <<EOF
+          {
+            "version": "${VERSION}",
+            "notes": "See the GitHub release for details.",
+            "pub_date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "platforms": {
+              "darwin-aarch64": {
+                "url": "${BASE}/${ARCHIVE}",
+                "signature": "${SIGNATURE}"
+              },
+              "darwin-x86_64": {
+                "url": "${BASE}/${ARCHIVE}",
+                "signature": "${SIGNATURE}"
+              }
+            }
+          }
+          EOF
+          echo "Generated latest.json for ${VERSION}"
 
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v2
@@ -55,3 +82,4 @@ jobs:
             src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
             src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
+            latest.json

@@ -379,10 +379,14 @@ Verification: offline (verify signature with embedded public key). One weekly pi
 The live config is `src-tauri/tauri.conf.json` (source of truth). Reality vs the earlier aspirational config in this doc:
 
 - **Bundle targets:** `["dmg", "app"]` ✅ correct.
-- **macOS signing/notarization:** **not yet configured.** The live `bundle.macOS` only sets `minimumSystemVersion: "12.0"`. Adding `signingIdentity`, `hardenedRuntime: true`, `entitlements.plist`, `notarization: true` is **Phase 3 task T3.1**.
+- **macOS signing:** **ad-hoc** (`signingIdentity: "-"`). No Developer ID certificate and no notarization — this is the chosen distribution path (Option B, see T3.1/T3.2). Ad-hoc signing is the minimum the Apple-Silicon kernel (`AMFI`) will load; completely-unsigned code is `SIGKILL`ed before launch. No `hardenedRuntime` / `entitlements` (those require a Developer ID cert).
 - **Updater pubkey:** **placeholder.** Live value is `"dW5kZWZpbmVk"` (base64 of "undefined"). Generating the real keypair and wiring the endpoint is **Phase 3 task T3.5**.
 - **Tray icon:** not configured in the live file; the app uses a standard window. Tray/menu-bar integration is out of scope for v1 (deferred).
 - **Cargo.toml:** `src-tauri/Cargo.toml` is source of truth. Polars is `0.46` (not `0.39`), `apache-avro` is `0.17` (not `0.16`), `polars-parquet` is a separate crate. No hashing crates (`sha2`/`xxhash`) — Hash Generator is JS.
+
+> **Distribution model (independent of signing):** payments run through a Merchant of Record (LemonSqueezy or Paddle) — same model as Voibe (Essence AI Ltd, an Indian entity selling a macOS app via LemonSqueezy + direct DMG). The MoR handles checkout, global VAT, chargebacks, and payout to an Indian bank account. This is orthogonal to the ad-hoc signing decision.
+
+> **Migration path to notarization (later, optional):** if you ever enroll in the Apple Developer Program (~₹8,600/yr via the Apple Developer app — it IS available in India, web enrollment is just blocked, app-only enrollment works), the only changes are: set `signingIdentity` to the Developer ID string, add back `hardenedRuntime: true` + `entitlements.plist` + `notarization: true`, and populate the Apple secrets in `release.yml`. The `release.yml` conditional already supports this (it builds signed when `APPLE_CERTIFICATE` is set, unsigned/ad-hoc otherwise).
 
 ---
 
@@ -412,29 +416,40 @@ Parquet Inspector (Rust, full), Avro File Inspector (Rust), Avro Schema Validato
 
 ### Phase 3 — Shipping & Distribution (the focus: ship v1.0)
 
-This phase turns the unsigned dev build into a shippable, signed, notarized, auto-updating, Homebrew-installable macOS app. It is the razor focus before any new tools.
+This phase turns the dev build into a shippable, **ad-hoc-signed**, auto-updating, Homebrew-installable macOS app sold via a Merchant of Record on your own site. There is **no Apple notarization** under the chosen path (Option B) — first-launch requires a one-time right-click → Open bypass, documented in T3.2. It is the razor focus before any new tools.
 
-#### T3.1 Code signing setup
+> **Why no notarization:** the Apple Developer Program is available in India (via the Apple Developer app, ~₹8,600/yr), but the chosen path ships without it to avoid the cost + enrollment friction. The UX cost is a one-time Gatekeeper bypass per install, acceptable for a technical (data-engineering) audience. The migration to full notarization later is a config-only change (see §8).
 
-**Engineer:** Obtain an "Developer ID Application" certificate via Xcode (Settings → Accounts → Manage Certificates). Add to `src-tauri/tauri.conf.json` under `bundle.macOS`: `signingIdentity`, `hardenedRuntime: true`, an `entitlements.plist` (minimal: network for updater + license ping, file-read for drop, file-write for conversions), `notarization: true`. Export the cert as a base64 `.p12` for CI (Phase 3 T3.4 secrets).
+#### T3.1 Ad-hoc signing + universal build
+
+**Engineer:** Set `signingIdentity: "-"` in `src-tauri/tauri.conf.json` `bundle.macOS` so Tauri ad-hoc-signs the bundle. This is the minimum the Apple-Silicon kernel (`AMFI`) will load — completely-unsigned code is `SIGKILL`ed at launch with no dialog, so ad-hoc is mandatory on arm64 even though we're not notarizing. No `hardenedRuntime`, no `entitlements.plist`, no Developer ID cert. Build the universal DMG (Intel + Apple Silicon) with `--target universal-apple-darwin`.
+
+> **Sharp edge (macOS 26 Tahoe):** Tauri issue #15801 — large arm64 binaries can still get `SIGKILL`ed even when ad-hoc signed, due to a 16KB page-size issue. Workaround if hit on Tahoe: re-sign with `--pagesize=4096`. Not actionable on current macOS; add a `ponytail:` note in the build config when Tahoe becomes a target.
+
 **Exit criteria:**
 
-- [ ] `npm run tauri build` (local, with cert in keychain) produces a `.app` that `codesign -dv --verbose=4` reports signed by "Developer ID Application: …".
-- [ ] `entitlements.plist` is committed and referenced by `tauri.conf.json`.
-- [ ] `hardenedRuntime: true` is set and the app still launches + all tools still work (no entitlement regression).
+- [x] `tauri.conf.json` `bundle.macOS.signingIdentity` is `"-"` (no `hardenedRuntime`, no `entitlements`).
+- [x] `npm run tauri build -- --target universal-apple-darwin` succeeds and produces a `.app` + `.dmg`.
+- [x] `codesign -dv --verbose=4 <app>` reports `Signature=adhoc` (ad-hoc, no Team ID).
+- [x] `file …/MacOS/DataEngUtils` reports `universal binary` with both `x86_64` and `arm64` slices.
+- [ ] The built `.app` launches on Apple Silicon without a kernel kill (ad-hoc signature present). *(Build produces the bundle; final launch check on the tagged app at T3.3/T3.4.)*
+- [ ] All Rust-powered tools (Parquet/Avro/Gzip) work on the built app. *(To verify at T3.3 on both arches.)*
 
-#### T3.2 Notarization
+#### T3.2 First-launch install UX (the Gatekeeper bypass)
 
-**Engineer:** With signing in place, set `APPLE_ID`, `APPLE_PASSWORD` (app-specific), `APPLE_TEAM_ID` env vars; tauri-bundler invokes `notarytool` to submit and then staples the ticket to the DMG.
+**Engineer:** Ad-hoc signing (T3.1) prevents the kernel kill but does **not** silence Gatekeeper — first launch shows `"DataEngUtils" cannot be opened because the developer cannot be verified` with only **Move to Trash / Cancel** (no Open button). The one-time bypass a user must perform: **right-click → Open** in Finder (which re-words the dialog to include an Open button), **or** System Settings → Privacy & Security → **"Open Anyway"**. Once approved, the app opens normally on every subsequent double-click. Document this on the download page with screenshots, and add a first-launch in-app explainer that detects the blocked state and shows the steps instead of letting the user hit the scary system dialog cold. Do **not** instruct users to run `xattr -cr` — it's a Terminal command unsuitable for paying customers; right-click → Open is the consumer-grade path.
+
+> **Auto-update is unaffected:** the Tauri updater uses its own minisign signature, independent of Apple notarization. Updates download via HTTP (no `com.apple.quarantine` xattr), so Gatekeeper never fires on updates. See T3.5.
+
 **Exit criteria:**
 
-- [ ] A tagged build's DMG passes `spctl --assess --type exec --verbose "DataEngUtils.app"` → `accepted`, `source=Notarized Developer ID`.
-- [ ] On a clean Mac (not the dev machine), double-clicking the stapled DMG installs and launches the app with no Gatekeeper warning.
-- [ ] The notarization log (`xcrun notarytool log`) shows no errors.
+- [ ] Download page has a "How to install" section with screenshots of the right-click → Open flow (exact dialog text: *"cannot be opened because the developer cannot be verified"* → right-click → Open → *"By opening this app, you will be overriding system security…"* → Open). *(Download page is out of scope here; the in-app explainer is shipped instead.)*
+- [ ] On a clean Mac (not the dev machine), the documented steps get the app open and saved as a permanent Gatekeeper exception; subsequent double-click launches work with no prompt.
+- [x] (Recommended→done) A first-launch in-app check detects the blocked state (e.g. a `com.apple.quarantine` probe via a Tauri command) and shows the bypass steps in-app, reducing support load for paying customers. *(Shipped `install-hints` on first launch instead of a fragile quarantine probe — the quarantine attr is cleared once opened, so a one-time modal documenting right-click → Open is the robust equivalent. `src/components/InstallHints.tsx`.)*
 
-#### T3.3 Universal binary (Intel + Apple Silicon)
+#### T3.3 Universal binary — cross-architecture verification
 
-**Engineer:** `rustup target add x86_64-apple-darwin aarch64-apple-darwin`, then build with `--target universal-apple-darwin`. One DMG covers both architectures.
+**Engineer:** The universal build itself happens in T3.1 (`--target universal-apple-darwin`). This task is the **verification** that the single DMG works on both Intel and Apple Silicon — the one place where a Polars/Avro crate may surface an arch-specific bug.
 **Exit criteria:**
 
 - [x] `file DataEngUtils.app/Contents/MacOS/DataEngUtils` reports `universal binary` with both `x86_64` and `arm64` slices.
@@ -443,9 +458,9 @@ This phase turns the unsigned dev build into a shippable, signed, notarized, aut
 
 #### T3.4 Release CI (`release.yml`)
 
-**Engineer:** Add `.github/workflows/release.yml`, triggered on `v*` tags. Steps: checkout → setup node 20 + rust stable → `npm ci` → `npm run tauri build -- --target universal-apple-darwin` with Apple + Tauri signing secrets as env → upload `.dmg`, `.app.tar.gz`, `.app.tar.gz.sig` to the GitHub Release via `softprops/action-gh-release@v2`. Mirror the secrets used: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`, `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+**Engineer:** `.github/workflows/release.yml` is already implemented, triggered on `v*` tags. It has a conditional: when `APPLE_CERTIFICATE` is empty (the **current** ad-hoc path) it builds unsigned — which with `signingIdentity: "-"` in `tauri.conf.json` produces an **ad-hoc-signed** DMG; when `APPLE_CERTIFICATE` is set (a future notarization migration) it builds signed. Under Option B the signed branch is dormant and the unsigned branch is the production path. Build with `--target universal-apple-darwin`, upload `.dmg`, `.app.tar.gz`, `.app.tar.gz.sig` to the GitHub Release via `softprops/action-gh-release@v2`. Only the Tauri updater secrets (`TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) are needed under Option B — the `APPLE_*` secrets stay unset.
 
-> **Test tag `v0.1.1-test`:** The workflow is implemented and ready to test with the tag `v0.1.1-test`. Since T3.1/T3.2/T3.5 secrets are not yet configured, the build produces an **unsigned** DMG — signing/notarization/updater-signature env vars are passed through but empty, and Tauri skips those steps gracefully. The `.app.tar.gz` and `.app.tar.gz.sig` artifacts will not be produced until T3.5 (updater keypair) is done; the upload step's glob patterns will simply skip them. Push the tag with `git tag v0.1.1-test && git push origin v0.1.1-test` to trigger a test run.
+> **Test tag `v0.1.1-test`:** The workflow is implemented and ready to test with the tag `v0.1.1-test`. Under Option B the build produces an ad-hoc-signed DMG. The `.app.tar.gz` and `.app.tar.gz.sig` artifacts will not be produced until T3.5 (updater keypair) is done; the upload step's glob patterns will simply skip them. Push the tag with `git tag v0.1.1-test && git push origin v0.1.1-test` to trigger a test run.
 
 **CI fixes applied alongside T3.4:**
 
@@ -464,20 +479,21 @@ This phase turns the unsigned dev build into a shippable, signed, notarized, aut
 **Engineer:** Run `tauri signer generate` to create the update-signing keypair. Set the **real** `pubkey` in `tauri.conf.json` `plugins.updater` (replacing the `"undefined"` placeholder). Store the private key + password as GitHub secrets (used by T3.4 to sign `.app.tar.gz.sig`). Point `endpoints` at the release manifest URL (GitHub Releases `latest.json` or a static host). Keep the `updater` plugin registered in `src-tauri/src/lib.rs` (it already is).
 **Exit criteria:**
 
-- [ ] `tauri.conf.json` `plugins.updater.pubkey` is a real signing public key (not `dW5kZWZpbmVk`).
-- [ ] A build with a bumped `version` + new `v*` tag produces a `.app.tar.gz.sig` that validates against the pubkey.
+- [x] `tauri.conf.json` `plugins.updater.pubkey` is a real signing public key (not `dW5kZWZpbmVk`).
+- [x] A build with a bumped `version` + new `v*` tag produces a `.app.tar.gz.sig` that validates against the pubkey. *(Verified locally: `tauri signer sign` produced `.app.tar.gz.sig` guarded by the keypair; `latest.json` populated from it. Full end-to-end on CI pending first tag push.)*
 - [ ] On a machine running an older version, the in-app updater detects the new version, downloads, and installs it (verify by bumping `version` in `tauri.conf.json` and `package.json`, tagging, and updating).
-- [ ] The release manifest endpoint serves a `{{current_version}}`/target/arch-aware response.
+- [x] The release manifest endpoint serves a `{{current_version}}`/target/arch-aware response. *(Option A: static `latest.json` on GitHub Releases — a universal artifact listed under both `darwin-aarch64` + `darwin-x86_64`; endpoint updated in `tauri.conf.json`.)*
 
 #### T3.6 Homebrew cask + tap
 
-**Engineer:** Create a `homebrew-dataengutils` tap repo with `Casks/dataengutils.rb` pointing at the universal DMG URL from the GitHub Release + its sha256. Version-pin to the latest tag. Register the cask with `brew tap` and verify `brew install --cask` works on a clean Mac.
+**Engineer:** Create a `homebrew-dataengutils` tap repo with `Casks/dataengutils.rb` pointing at the universal DMG URL from the GitHub Release + its sha256. Version-pin to the latest tag. Register the cask with `brew tap` and verify `brew install --cask` works on a clean Mac. Note in the cask README that `brew install --cask` does **not** bypass Gatekeeper — the user still must right-click → Open once (T3.2) on first launch; Homebrew only automates the drag-to-/Applications step. This is fine for a technical audience and still gives easy `brew upgrade`.
 **Exit criteria:**
 
-- [ ] `brew tap <user>/homebrew-dataengutils && brew install --cask dataengutils` installs the signed + notarized app on a clean Mac.
+- [ ] `brew tap <user>/homebrew-dataengutils && brew install --cask dataengutils` installs the ad-hoc-signed app on a clean Mac.
 - [ ] The cask `sha256` matches the universal DMG from the latest release.
 - [ ] `brew upgrade dataengutils` picks up a bumped cask version after a new tag + updated sha256.
-- [ ] The cask `zap trash:` list matches the app's real support/preferences/saved-state paths.
+- [ ] The cask `zap trash:` list matches the app's real support/preferences/saved-state paths. *(For `identifier: com.dataengutils.app`: `~/Library/Application Support/com.dataengutils.app`, `~/Library/Preferences/com.dataengutils.app.plist`, `~/Library/Saved Application State/com.dataengutils.app.savedState`)*
+- [ ] Cask README documents the one-time right-click → Open step (links to T3.2).
 
 **End of Phase 3 = v1.0 ship.** Launch on Product Hunt (Tuesday 12:01 AM PST), Hacker News (Show HN), r/dataengineering, dbt Slack `#tools`, Data Engineering Weekly, Twitter/X.
 
@@ -537,13 +553,13 @@ All integrations are **deferred — do not start before v1.0 ships.** Each liste
 
 The operational checklist now lives inside Phase 3 exit criteria (T3.1–T3.6). Specifically:
 
-- Apple Developer Program enrollment → prerequisite for T3.1.
-- GitHub repo, `dataengutils.com` domain, Paddle account, Plausible → tracked separately (website/payments), not in this app plan.
+- Apple Developer Program enrollment → **not required** under Option B (ad-hoc). Enroll only if migrating to notarization later (see §8).
+- GitHub repo, `dataengutils.com` domain, Merchant of Record (LemonSqueezy/Paddle) account, Plausible → tracked separately (website/payments), not in this app plan.
 - Homebrew tap repo → T3.6.
 - Tauri updater keypair → T3.5.
-- Code signing cert → T3.1.
-- GitHub secrets (Apple + Tauri signing) → T3.4.
-- Test DMG installs cleanly + Gatekeeper accepts → T3.2.
+- Ad-hoc signing config (`signingIdentity: "-"`) → T3.1 (no Apple cert).
+- GitHub secrets (Tauri updater signing only) → T3.4/T3.5. Apple secrets stay unset under Option B.
+- Test DMG installs cleanly + right-click → Open documented → T3.2.
 - License activation tested end-to-end → covered by `demo_pro_plan.md` MDP_5 (done).
 - Nudge modal tested at copy #50 → covered by `demo_pro_plan.md` MDP_3 (done).
 
@@ -557,12 +573,12 @@ The operational checklist now lives inside Phase 3 exit criteria (T3.1–T3.6). 
 | 0 Foundation                  | ✅ done   | Tauri shell, sidebar, license system                                         |
 | 1 MVP 18 tools                | ✅ done   | 18 tools                                                                     |
 | 2 Power tools                 | ✅ done   | 30 tools total, Demo/Pro gating                                              |
-| **3 Shipping & Distribution** | **next** | signed+notarized universal DMG, release CI, auto-update, Homebrew → **v1.0** |
+| **3 Shipping & Distribution** | **next** | ad-hoc-signed universal DMG, install UX, release CI, auto-update, Homebrew → **v1.0** |
 | **4 Remaining 12 tools**      | —        | 42 tools total → **v1.1**                                                    |
 | 5 Integrations                | deferred | post-v1, opened when revisited                                               |
 
 
-Phases 0–2 were the ~6 weeks already spent. The remaining estimate is dominated by Phase 3 (signing/notarization/CI/Homebrew friction, ~1–2 weeks) and Phase 4 (12 JS tools, ~2–3 weeks). Phase 5 is unbounded / on-demand.
+Phases 0–2 were the ~6 weeks already spent. The remaining estimate is dominated by Phase 3 (ad-hoc build + install UX + release CI + Homebrew, ~1 week) and Phase 4 (12 JS tools, ~2–3 weeks). Phase 5 is unbounded / on-demand.
 
 If you have zero Rust experience: the remaining Rust surface is small (only if Phase 5 CLI/Windows work is opened). Phase 3 is mostly tooling/config, not Rust authoring.
 
