@@ -31,17 +31,25 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build
+      - name: Build (ad-hoc — Option B, no Apple cert secrets)
+        if: ${{ secrets.APPLE_CERTIFICATE == '' }}
         run: npm run tauri build -- --target universal-apple-darwin
         env:
-          # Apple secrets (signed/notarized path) — empty under Option B (ad-hoc).
+          # Update signer — needed to emit .app.tar.gz.sig.
+          # No APPLE_* vars: prevents Tauri from attempting a keychain cert import.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Build (signed — real releases with Apple cert)
+        if: ${{ secrets.APPLE_CERTIFICATE != '' }}
+        run: npm run tauri build -- --target universal-apple-darwin
+        env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          # Update signer — always needed to emit .app.tar.gz.sig.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
