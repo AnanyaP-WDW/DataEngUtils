@@ -55,6 +55,40 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
+      - name: Re-sign with 4K pagesize (macOS 26 Tahoe workaround, Tauri #15801)
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APP="src-tauri/target/universal-apple-darwin/release/bundle/macos/DataEngUtils.app"
+          DIST="src-tauri/target/universal-apple-darwin/release/bundle/macos"
+          # Apple-signed (cert) builds must not be force re-signed adhoc here.
+          if [ "${HAS_APPLE_CERT}" != "true" ]; then
+            codesign --force --deep --sign - --pagesize=4096 "$APP"
+            # Rebuild the updater tarball from the fixed app, then re-sign it so
+            # the .sig matches the new tarball (else the updater rejects it).
+            (cd "$DIST" && tar -czf DataEngUtils.app.tar.gz DataEngUtils.app)
+            npx @tauri-apps/cli signer sign "$DIST/DataEngUtils.app.tar.gz" \
+              --private-key "$TAURI_SIGNING_PRIVATE_KEY" \
+              --password "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" >/dev/null
+            # Rebuild the DMG from the re-signed app so install-from-DMG also gets
+            # the 4K pagesize fix. Keep the same volume name Tauri uses.
+            DMG_OUT="src-tauri/target/universal-apple-darwin/release/bundle/dmg"
+            DMG_SRC="$(mktemp -d)"
+            cp -R "$APP" "$DMG_SRC/"
+            ln -s /Applications "$DMG_SRC/Applications"
+            hdiutil create -volname "DataEngUtils" -srcfolder "$DMG_SRC" -ov \
+              -format UDZO "$DMG_OUT/dataengutils-pagesize.dmg" >/dev/null
+            mv -f "$DMG_OUT/dataengutils-pagesize.dmg" \
+              "$DMG_OUT/DataEngUtils_$(node -p "require('./package.json').version")_universal.dmg"
+            rm -rf "$DMG_SRC"
+            echo "Re-signed app, tarball, and rebuilt DMG with 4K pagesize"
+          else
+            echo "Skipping adhoc pagesize re-sign (Apple-signed release owns the signature)"
+          fi
+
       - name: Generate latest.json
         shell: bash
         run: |
