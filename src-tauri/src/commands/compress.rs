@@ -27,3 +27,24 @@ pub async fn gzip_decompress(input: String) -> Result<String, String> {
         .map_err(|e| format!("Gzip decompression failed: {e}"))?;
     Ok(result)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn gzip_round_trips() {
+        let input = "hello gzip world, with unicode 🚀 and repeats repeats repeats";
+        let compressed = gzip_compress(input.to_string()).await.unwrap();
+        let decompressed = gzip_decompress(compressed).await.unwrap();
+        assert_eq!(decompressed, input);
+    }
+
+    #[tokio::test]
+    async fn gzip_decompress_rejects_garbage() {
+        let err = gzip_decompress("!!!not base64!!!".to_string())
+            .await
+            .unwrap_err();
+        assert!(err.contains("Invalid base64"), "got: {err}");
+    }
+}

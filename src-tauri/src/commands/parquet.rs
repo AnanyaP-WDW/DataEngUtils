@@ -422,8 +422,8 @@ fn parquet_write_options(compression: &str) -> ParquetWriteOptions {
     }
 }
 
-fn emit_merge_progress(
-    app: &AppHandle,
+fn emit_merge_progress<R: tauri::Runtime>(
+    app: &AppHandle<R>,
     files_done: usize,
     files_total: usize,
     bytes_read: u64,
@@ -910,8 +910,8 @@ pub async fn parquet_to_csv(
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn merge_csvs_to_parquet(
-    app: AppHandle,
+pub async fn merge_csvs_to_parquet<R: tauri::Runtime>(
+    app: AppHandle<R>,
     input_paths: Vec<String>,
     output_path: String,
     has_header: bool,
@@ -1374,5 +1374,90 @@ mod tests {
         assert!(inspection.schema_json.contains("\"Event\""));
 
         let _ = fs::remove_file(&path);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn merges_mismatched_csvs_permissively() {
+        let app = tauri::test::mock_app();
+        let dir = std::env::temp_dir();
+        let a = dir.join("deu_merge_a.csv");
+        let b = dir.join("deu_merge_b.csv");
+        fs::write(&a, "id,name\n1,alice\n2,bob\n").unwrap();
+        fs::write(&b, "id,city\n3,paris\n").unwrap();
+
+        let out = dir.join("deu_merge_out.parquet");
+        let _ = fs::remove_file(&out);
+
+        let result = merge_csvs_to_parquet(
+            app.handle().clone(),
+            vec![
+                a.to_string_lossy().into_owned(),
+                b.to_string_lossy().into_owned(),
+            ],
+            out.to_string_lossy().into_owned(),
+            true,
+            "snappy".into(),
+            "permissive".into(),
+            Some("comma".into()),
+            None,
+        )
+        .await
+        .expect("permissive merge should succeed");
+
+        // Diagonal concat: 3 rows, union of columns (id, name, city).
+        assert_eq!(result.row_count, 3);
+        assert_eq!(result.column_count, 3);
+
+        let _ = fs::remove_file(&out);
+        let _ = fs::remove_file(&a);
+        let _ = fs::remove_file(&b);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn strict_merge_rejects_mismatched_columns() {
+        let app = tauri::test::mock_app();
+        let dir = std::env::temp_dir();
+        let a = dir.join("deu_strict_a.csv");
+        let b = dir.join("deu_strict_b.csv");
+        fs::write(&a, "id,name\n1,alice\n").unwrap();
+        fs::write(&b, "id,city\n2,paris\n").unwrap();
+
+        let err = merge_csvs_to_parquet(
+            app.handle().clone(),
+            vec![
+                a.to_string_lossy().into_owned(),
+                b.to_string_lossy().into_owned(),
+            ],
+            dir.join("deu_strict_out.parquet")
+                .to_string_lossy()
+                .into_owned(),
+            true,
+            "snappy".into(),
+            "strict".into(),
+            Some("comma".into()),
+            None,
+        )
+        .await
+        .expect_err("strict merge of mismatched schemas must fail");
+
+        assert!(err.contains("Schema mismatch"), "got: {err}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn merge_rejects_empty_input() {
+        let app = tauri::test::mock_app();
+        let err = merge_csvs_to_parquet(
+            app.handle().clone(),
+            Vec::new(),
+            "unused.parquet".into(),
+            true,
+            "snappy".into(),
+            "permissive".into(),
+            None,
+            None,
+        )
+        .await
+        .expect_err("empty input list must error");
+        assert!(err.contains("At least one"), "got: {err}");
     }
 }
