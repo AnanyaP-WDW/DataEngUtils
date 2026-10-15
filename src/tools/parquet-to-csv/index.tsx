@@ -4,19 +4,24 @@ import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
-import { formatInvokeError } from "../../lib/dev-log";
-import type { ToolComponentProps } from "../../lib/tool-types";
 import {
+  engineErrorMessage,
   parquetToCsv,
   previewParquetSchema,
-  promptSavePath,
-  showInFinder,
-  swapExtension,
-  type ConversionResult,
   type CsvDelimiter,
   type FieldInfo,
-} from "../../lib/tauri";
+} from "../../lib/engine";
+import { downloadBlob, outputNameFor } from "../../lib/files";
+import type { ToolComponentProps } from "../../lib/tool-types";
 import { DEFAULT_DELIMITER, DELIMITER_OPTIONS, ROW_LIMIT_OPTIONS } from "./config";
+
+interface Conversion {
+  bytes: Uint8Array;
+  outputName: string;
+  rowCount: number;
+  columnCount: number;
+  inputSizeBytes: number;
+}
 
 export function ParquetToCsvTool(_props: ToolComponentProps) {
   const { requireUnlock } = useToolLock("parquet-to-csv");
@@ -25,12 +30,12 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(new Set());
   const [rowLimit, setRowLimit] = useState<string>("all");
   const [delimiter, setDelimiter] = useState<CsvDelimiter>(DEFAULT_DELIMITER);
-  const [result, setResult] = useState<ConversionResult | null>(null);
+  const [conversion, setConversion] = useState<Conversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setResult(null);
+    setConversion(null);
     setError(null);
     if (!files[0]) {
       setSchema([]);
@@ -40,11 +45,11 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
 
     void (async () => {
       try {
-        const preview = await previewParquetSchema(files[0].path);
+        const preview = await previewParquetSchema(files[0].file);
         setSchema(preview.fields);
         setSelectedColumns(new Set(preview.fields.map((field) => field.name)));
       } catch (previewError) {
-        setError(formatInvokeError(previewError, "Schema preview failed"));
+        setError(engineErrorMessage(previewError, "Schema preview failed"));
       }
     })();
   }, [files]);
@@ -68,27 +73,25 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
 
   const convert = useCallback(async () => {
     if (!files[0]) return;
-    const outputPath = await promptSavePath({
-      title: "Save CSV file",
-      defaultPath: swapExtension(files[0].path, "csv"),
-      extension: "csv",
-      filterName: "CSV",
-    });
-    if (!outputPath) return;
-
     setBusy(true);
     setError(null);
     try {
-      const output = await parquetToCsv({
-        inputPath: files[0].path,
-        outputPath,
+      const outputName = outputNameFor(files[0].file.name, "csv");
+      const output = await parquetToCsv(files[0].file, {
         selectColumns: selectedColumnList,
         rowLimit: rowLimit === "all" ? null : Number(rowLimit),
         delimiter,
       });
-      setResult(output);
+      downloadBlob(output.bytes, outputName);
+      setConversion({
+        bytes: output.bytes,
+        outputName,
+        rowCount: output.row_count,
+        columnCount: output.column_count,
+        inputSizeBytes: files[0].file.size,
+      });
     } catch (convertError) {
-      setError(formatInvokeError(convertError, "Conversion failed"));
+      setError(engineErrorMessage(convertError, "Conversion failed"));
     } finally {
       setBusy(false);
     }
@@ -160,15 +163,21 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
           onClick={() => void convert()}
           className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
-          {busy ? "Saving..." : "Convert and Save"}
+          {busy ? "Saving..." : "Convert and Download"}
         </button>
       </div>
 
       {error && <ToolError error={{ message: error }} />}
-      <FileToolResult
-        result={result}
-        onShowInFinder={(path) => void showInFinder(path)}
-      />
+      {conversion && (
+        <FileToolResult
+          outputName={conversion.outputName}
+          rowCount={conversion.rowCount}
+          columnCount={conversion.columnCount}
+          inputSizeBytes={conversion.inputSizeBytes}
+          outputSizeBytes={conversion.bytes.length}
+          onDownload={() => downloadBlob(conversion.bytes, conversion.outputName)}
+        />
+      )}
     </div>
   );
 }

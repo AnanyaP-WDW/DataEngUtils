@@ -28,28 +28,3 @@ jobs:
 
       - name: Unit tests
         run: npm run test
-
-  rust:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Cargo check
-        working-directory: src-tauri
-        run: cargo check
-
-      - name: Clippy
-        working-directory: src-tauri
-        run: cargo clippy -- -D warnings

@@ -91,9 +91,12 @@ export function detectClipboardForTool(
 
 export async function readClipboardText(): Promise<string> {
   try {
-    const { readText } = await import("@tauri-apps/plugin-clipboard-manager");
-    return (await readText()) ?? "";
+    if (typeof navigator === "undefined" || !navigator.clipboard?.readText) {
+      return "";
+    }
+    return (await navigator.clipboard.readText()) ?? "";
   } catch {
+    // Permission denied or no user gesture — treat as an empty clipboard.
     return "";
   }
 }

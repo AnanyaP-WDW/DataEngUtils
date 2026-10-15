@@ -1,19 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AppLogo } from "./components/AppLogo";
 import { Header } from "./components/Header";
-import { ClipboardBanner, getDetectedToolName } from "./components/ClipboardBanner";
-import { InstallHints } from "./components/InstallHints";
 import { LicenseNudge } from "./components/LicenseNudge";
+import { PwaUpdater } from "./components/PwaUpdater";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Sidebar } from "./components/Sidebar";
 import { LicenseProvider, useLicense } from "./lib/license-context";
-import {
-  clipboardFingerprint,
-  detectClipboardContent,
-  readClipboardText,
-  type ClipboardDetection,
-} from "./lib/clipboard";
-import { useGlobalShortcut } from "./hooks/useGlobalShortcut";
 import {
   applyTheme,
   loadSettings,
@@ -33,28 +25,8 @@ function AppShell() {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemeMode>("dark");
   const [splitPaneRatio, setSplitPaneRatio] = useState(0.5);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [ready, setReady] = useState(false);
-  const [installHintsOpen, setInstallHintsOpen] = useState(false);
-  const [clipboardDetection, setClipboardDetection] =
-    useState<ClipboardDetection | null>(null);
-  const dismissedFingerprint = useRef<string | null>(null);
-
-  const scanClipboard = useCallback(async () => {
-    const text = await readClipboardText();
-    const detection = detectClipboardContent(text);
-    if (!detection) {
-      setClipboardDetection(null);
-      return;
-    }
-    if (dismissedFingerprint.current === clipboardFingerprint(detection.content)) {
-      return;
-    }
-    setClipboardDetection(detection);
-  }, []);
-
-  useGlobalShortcut(() => {
-    void scanClipboard();
-  });
 
   useEffect(() => {
     void (async () => {
@@ -63,15 +35,8 @@ function AppShell() {
       setSplitPaneRatio(settings.splitPaneRatio);
       setResolvedTheme(applyTheme(settings.theme));
       setReady(true);
-
-      if (!settings.installHintsSeen) {
-        setInstallHintsOpen(true);
-        void saveSettings({ installHintsSeen: true });
-      }
-
-      await scanClipboard();
     })();
-  }, [scanClipboard]);
+  }, []);
 
   const filteredTools = useMemo(
     () => filterTools(searchQuery),
@@ -120,20 +85,6 @@ function AppShell() {
     setPendingInput(undefined);
   }, []);
 
-  const openDetectedTool = useCallback(() => {
-    if (!clipboardDetection) return;
-    setActiveToolId(clipboardDetection.toolId);
-    setPendingInput(clipboardDetection.content);
-    setClipboardDetection(null);
-  }, [clipboardDetection]);
-
-  const dismissDetection = useCallback(() => {
-    if (clipboardDetection) {
-      dismissedFingerprint.current = clipboardFingerprint(clipboardDetection.content);
-    }
-    setClipboardDetection(null);
-  }, [clipboardDetection]);
-
   if (!ready) {
     return (
       <div className="flex h-full items-center justify-center bg-[var(--bg-app)] text-sm text-[var(--text-muted)]">
@@ -150,16 +101,8 @@ function AppShell() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
+        onToggleSidebar={() => setSidebarOpen((value) => !value)}
       />
-
-      {clipboardDetection && (
-        <ClipboardBanner
-          label={clipboardDetection.label}
-          toolName={getDetectedToolName(clipboardDetection.toolId)}
-          onOpen={openDetectedTool}
-          onDismiss={dismissDetection}
-        />
-      )}
 
       <div className="flex min-h-0 flex-1 bg-[var(--bg-app)]">
         <Sidebar
@@ -167,17 +110,27 @@ function AppShell() {
           activeToolId={activeToolId}
           licensed={licenseState.licensed}
           onSelectTool={handleSelectTool}
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
         />
 
         <main className="min-w-0 flex-1 bg-[var(--bg-panel)]">
           {ActiveToolComponent && activeTool ? (
-            <ActiveToolComponent
-              key={`${activeToolId}:${pendingInput ?? ""}`}
-              theme={resolvedTheme}
-              splitPaneRatio={splitPaneRatio}
-              onSplitPaneRatioChange={handleSplitPaneRatioChange}
-              initialInput={pendingInput}
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--text-muted)]">
+                  Loading tool…
+                </div>
+              }
+            >
+              <ActiveToolComponent
+                key={`${activeToolId}:${pendingInput ?? ""}`}
+                theme={resolvedTheme}
+                splitPaneRatio={splitPaneRatio}
+                onSplitPaneRatioChange={handleSplitPaneRatioChange}
+                initialInput={pendingInput}
+              />
+            </Suspense>
           ) : searchQuery ? (
             <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--text-muted)]">
               No tools matched{" "}
@@ -191,7 +144,7 @@ function AppShell() {
                   DataEngUtils
                 </h2>
                 <p className="text-sm text-[var(--text-muted)]">
-                  Offline-first data engineering utilities
+                  Runs 100% in your browser. Your files never leave your device.
                 </p>
               </div>
               <p className="mt-2 text-xs text-[var(--text-muted)]">
@@ -209,7 +162,7 @@ function AppShell() {
         onThemeChange={(nextTheme) => void handleThemeChange(nextTheme)}
       />
       <LicenseNudge onManageLicense={() => setSettingsOpen(true)} />
-      <InstallHints open={installHintsOpen} onClose={() => setInstallHintsOpen(false)} />
+      <PwaUpdater />
     </div>
   );
 }

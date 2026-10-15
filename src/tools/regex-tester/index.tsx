@@ -102,6 +102,7 @@ export function RegexTesterTool(props: ToolComponentProps) {
                   onChange={setInput}
                   language="plain"
                   theme={props.theme}
+                  ariaLabel="Test text input"
                 />
               </div>
             </div>
@@ -136,6 +137,7 @@ export function RegexTesterTool(props: ToolComponentProps) {
                   language="plain"
                   theme={props.theme}
                   readOnly
+                  ariaLabel="Regex match output"
                 />
               </div>
             </div>

@@ -1,0 +1,15 @@
+{
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "name",
+      "nullable": true
+    }
+  ],
+  "path": "merge_a.csv"
+}

@@ -44,7 +44,6 @@ const EXPECTED_PRO_TOOL_IDS = [
   "test-data-generator",
   "mock-sql-data",
   "hash-generator",
-  "gzip",
   "csv-to-ddl",
   "dbt-yaml-validator",
   "json-schema-validator",
@@ -54,7 +53,7 @@ const EXPECTED_PRO_TOOL_IDS = [
 
 const memory: Record<string, unknown> = {};
 
-vi.mock("@tauri-apps/plugin-store", () => ({
+vi.mock("./storage", () => ({
   LazyStore: vi.fn(function MockLazyStore() {
     return {
       get: vi.fn(async (key: string) => memory[key]),
@@ -92,8 +91,8 @@ describe("MDP_5 demo/pro QA", () => {
 
   describe("inventory completeness", () => {
     it("registers a component for every tool definition", () => {
-      expect(TOOLS).toHaveLength(30);
-      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(30);
+      expect(TOOLS).toHaveLength(29);
+      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(29);
       for (const tool of TOOLS) {
         expect(TOOL_COMPONENTS[tool.id]).toBeDefined();
       }
@@ -101,14 +100,14 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("pro mode with a valid test license", () => {
-    it("activates offline and unlocks all 20 tools", async () => {
+    it("activates offline and unlocks all 29 tools", async () => {
       const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
       const activated = await activateLicense(key);
 
       expect(activated.licensed).toBe(true);
       expect(activated.licenseEmail).toBe("qa@dataengutils.com");
       expect((await getLicenseState()).licensed).toBe(true);
-      expect(unlockedToolIds(true)).toHaveLength(30);
+      expect(unlockedToolIds(true)).toHaveLength(29);
       expect(lockedToolIds(true)).toEqual([]);
     });
 
@@ -124,7 +123,7 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("demo mode without a license", () => {
-    it("keeps exactly 10 free tools usable and 10 pro tools locked", () => {
+    it("keeps exactly 10 free tools usable and 19 pro tools locked", () => {
       expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
       expect(unlockedToolIds(false).sort()).toEqual(
         [...EXPECTED_FREE_TOOL_IDS].sort(),
@@ -141,8 +140,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(getToolTier("merge-csvs-to-parquet")).toBe("pro");
     });
 
-    it("shows 20 sidebar lock affordances for pro tools", () => {
-      expect(lockedToolIds(false)).toHaveLength(20);
+    it("shows 19 sidebar lock affordances for pro tools", () => {
+      expect(lockedToolIds(false)).toHaveLength(19);
     });
 
     it("still applies demo trial signals on free tools", () => {
@@ -169,7 +168,7 @@ describe("MDP_5 demo/pro QA", () => {
       expect(reset.licenseEmail).toBeNull();
       expect(reset.licenseType).toBeNull();
       expect(persisted).toEqual(reset);
-      expect(lockedToolIds(false)).toHaveLength(20);
+      expect(lockedToolIds(false)).toHaveLength(19);
       expect(unlockedToolIds(false)).toHaveLength(10);
     });
   });

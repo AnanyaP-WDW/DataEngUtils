@@ -1,4 +1,4 @@
-import { LazyStore } from "@tauri-apps/plugin-store";
+import { LazyStore } from "./storage";
 
 export type ResolvedThemeMode = "light" | "dark";
 export type ThemeMode = ResolvedThemeMode | "system";
@@ -7,14 +7,12 @@ export interface AppSettings {
   theme: ThemeMode;
   splitPaneRatio: number;
   defaultSqlDialect: string;
-  installHintsSeen: boolean;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: "system",
   splitPaneRatio: 0.5,
   defaultSqlDialect: "postgresql",
-  installHintsSeen: false,
 };
 
 const store = new LazyStore("settings.json");

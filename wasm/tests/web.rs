@@ -1,0 +1,66 @@
+#![cfg(target_arch = "wasm32")]
+
+//! Boundary tests: exercise the actual `#[wasm_bindgen]` exports in a browser.
+
+use wasm_bindgen_test::*;
+
+use dataengutils_engine::{csv_to_parquet, inspect_avro, inspect_parquet, parquet_to_csv};
+
+wasm_bindgen_test_configure!(run_in_browser);
+
+const PEOPLE_SNAPPY: &[u8] = include_bytes!("../../e2e/fixtures/parquet/people_snappy.parquet");
+const EVENTS_AVRO: &[u8] = include_bytes!("../../e2e/fixtures/avro/events.avro");
+const PEOPLE_CSV: &[u8] = include_bytes!("../../e2e/fixtures/csv/people.csv");
+
+fn as_json(value: wasm_bindgen::JsValue) -> serde_json::Value {
+    serde_wasm_bindgen::from_value(value).expect("value deserializes")
+}
+
+fn field(value: &wasm_bindgen::JsValue, key: &str) -> wasm_bindgen::JsValue {
+    js_sys::Reflect::get(value, &key.into()).expect("field present")
+}
+
+#[wasm_bindgen_test]
+fn inspects_parquet_over_the_boundary() {
+    let value = inspect_parquet("people_snappy.parquet", PEOPLE_SNAPPY).unwrap();
+    let inspection = as_json(value);
+    assert_eq!(inspection["row_count"], 5);
+    assert_eq!(inspection["fields"][0]["name"], "id");
+    assert_eq!(inspection["fields"][0]["dtype"], "i64");
+    assert_eq!(inspection["preview"]["rows"][0][1], "\"Alice\"");
+}
+
+#[wasm_bindgen_test]
+fn converts_csv_to_parquet_and_back() {
+    let converted = csv_to_parquet(PEOPLE_CSV, true, None, 0, "snappy".to_string()).unwrap();
+    assert_eq!(field(&converted, "rowCount").as_f64(), Some(5.0));
+    assert_eq!(field(&converted, "columnCount").as_f64(), Some(4.0));
+
+    let bytes: Vec<u8> = js_sys::Uint8Array::new(&field(&converted, "bytes")).to_vec();
+    let inspection = as_json(inspect_parquet("people.parquet", &bytes).unwrap());
+    assert_eq!(inspection["row_count"], 5);
+}
+
+#[wasm_bindgen_test]
+fn parquet_to_csv_returns_bytes() {
+    let value = parquet_to_csv(
+        PEOPLE_SNAPPY,
+        js_sys::Array::new(),
+        None,
+        ",".to_string(),
+    )
+    .unwrap();
+    let bytes: Vec<u8> = js_sys::Uint8Array::new(&field(&value, "bytes")).to_vec();
+    let text = String::from_utf8(bytes).unwrap();
+    assert!(text.starts_with("id,name,age,city"));
+}
+
+#[wasm_bindgen_test]
+fn avro_inspection_and_typed_errors() {
+    let inspection = as_json(inspect_avro("events.avro", EVENTS_AVRO).unwrap());
+    assert_eq!(inspection["record_count"], 2);
+    assert_eq!(inspection["fields"][2]["dtype"], "null | string");
+
+    let error = inspect_avro("broken.avro", b"not an avro container").unwrap_err();
+    assert_eq!(field(&error, "code").as_string().as_deref(), Some("avro-open"));
+}

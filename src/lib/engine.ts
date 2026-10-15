@@ -1,0 +1,292 @@
+/**
+ * Typed client for the WASM engine. It runs the engine in a module Web Worker
+ * so parsing/conversion never blocks the UI, transfers files as raw bytes, and
+ * streams merge progress back through a per-request callback.
+ */
+import { readFileBytes } from "./files";
+
+export interface FieldInfo {
+  name: string;
+  dtype: string;
+  nullable: boolean;
+}
+
+export interface FileSchemaPreview {
+  path: string;
+  fields: FieldInfo[];
+}
+
+export interface PreviewTable {
+  columns: string[];
+  rows: string[][];
+}
+
+export interface KeyValueInfo {
+  key: string;
+  value: string | null;
+}
+
+export interface ParquetRowGroupInfo {
+  index: number;
+  row_count: number;
+  compressed_size_bytes: number;
+  uncompressed_size_bytes: number;
+}
+
+export interface ParquetColumnStats {
+  name: string;
+  null_count: number | null;
+  min: string | null;
+  max: string | null;
+  compression: string[];
+}
+
+export interface ParquetInspectResult {
+  path: string;
+  file_size_bytes: number;
+  row_count: number;
+  row_group_count: number;
+  created_by: string | null;
+  key_value_metadata: KeyValueInfo[];
+  fields: FieldInfo[];
+  row_groups: ParquetRowGroupInfo[];
+  column_stats: ParquetColumnStats[];
+  preview: PreviewTable;
+}
+
+export interface AvroInspectResult {
+  path: string;
+  file_size_bytes: number;
+  record_count: number;
+  schema_json: string;
+  fields: FieldInfo[];
+  user_metadata: KeyValueInfo[];
+  preview: PreviewTable;
+}
+
+export interface ColumnDiff {
+  file: string;
+  column: string;
+  issue: string;
+  expected_type: string | null;
+  actual_type: string | null;
+}
+
+export interface SchemaValidationResult {
+  valid: boolean;
+  files: FileSchemaPreview[];
+  diffs: ColumnDiff[];
+}
+
+export interface ConversionResult {
+  bytes: Uint8Array;
+  row_count: number;
+  column_count: number;
+}
+
+export interface MergeProgress {
+  files_done: number;
+  files_total: number;
+  bytes_read: number;
+  current_file: string;
+}
+
+export type ParquetCompression = "snappy" | "gzip" | "zstd" | "none";
+export type SchemaMode = "strict" | "permissive";
+export type CsvDelimiter = "comma" | "tab" | "pipe" | "semicolon";
+export type CsvReadDelimiter = "auto" | CsvDelimiter;
+
+export interface EngineError {
+  code: string;
+  message: string;
+}
+
+interface WorkerRequest {
+  id: number;
+  op: string;
+  payload: Record<string, unknown>;
+}
+
+type WorkerResponse =
+  | { id: number; ok: true; result: unknown }
+  | { id: number; ok: false; error: EngineError }
+  | { id: number; progress: MergeProgress };
+
+interface Pending {
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+  onProgress?: (progress: MergeProgress) => void;
+}
+
+let worker: Worker | null = null;
+let nextId = 1;
+const pending = new Map<number, Pending>();
+
+function getWorker(): Worker {
+  if (worker) return worker;
+  worker = new Worker(new URL("../workers/engine.worker.ts", import.meta.url), {
+    type: "module",
+  });
+  worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+    const message = event.data;
+    const entry = pending.get(message.id);
+    if (!entry) return;
+    if ("progress" in message) {
+      entry.onProgress?.(message.progress);
+      return;
+    }
+    pending.delete(message.id);
+    if (message.ok) entry.resolve(message.result);
+    else entry.reject(message.error);
+  };
+  return worker;
+}
+
+function call<T>(
+  op: string,
+  payload: Record<string, unknown>,
+  transfer: Transferable[] = [],
+  onProgress?: (progress: MergeProgress) => void,
+): Promise<T> {
+  const id = nextId++;
+  return new Promise<T>((resolve, reject) => {
+    pending.set(id, { resolve: resolve as (value: unknown) => void, reject, onProgress });
+    const request: WorkerRequest = { id, op, payload };
+    getWorker().postMessage(request, transfer);
+  });
+}
+
+export function engineErrorMessage(error: unknown, fallback = "Operation failed"): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object" && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message) return message;
+  }
+  if (typeof error === "string" && error) return error;
+  return fallback;
+}
+
+export async function inspectParquet(file: File): Promise<ParquetInspectResult> {
+  const bytes = await readFileBytes(file);
+  return call("inspectParquet", { name: file.name, bytes }, [bytes.buffer]);
+}
+
+export async function previewParquetSchema(file: File): Promise<FileSchemaPreview> {
+  const bytes = await readFileBytes(file);
+  return call("parquetSchema", { name: file.name, bytes }, [bytes.buffer]);
+}
+
+export async function inspectAvro(file: File): Promise<AvroInspectResult> {
+  const bytes = await readFileBytes(file);
+  return call("inspectAvro", { name: file.name, bytes }, [bytes.buffer]);
+}
+
+export async function previewCsvSchema(
+  file: File,
+  hasHeader: boolean,
+  delimiter: CsvReadDelimiter,
+  skipRows: number,
+): Promise<FileSchemaPreview> {
+  const bytes = await readFileBytes(file);
+  return call(
+    "csvSchema",
+    {
+      name: file.name,
+      bytes,
+      hasHeader,
+      delimiter: delimiter === "auto" ? null : delimiter,
+      skipRows,
+    },
+    [bytes.buffer],
+  );
+}
+
+export async function csvToParquet(
+  file: File,
+  options: {
+    hasHeader: boolean;
+    compression: ParquetCompression;
+    delimiter: CsvReadDelimiter;
+    skipRows: number;
+  },
+): Promise<ConversionResult> {
+  const bytes = await readFileBytes(file);
+  return call(
+    "csvToParquet",
+    {
+      bytes,
+      hasHeader: options.hasHeader,
+      compression: options.compression,
+      delimiter: options.delimiter === "auto" ? null : options.delimiter,
+      skipRows: options.skipRows,
+    },
+    [bytes.buffer],
+  );
+}
+
+export async function parquetToCsv(
+  file: File,
+  options: {
+    selectColumns: string[];
+    rowLimit: number | null;
+    delimiter: CsvDelimiter;
+  },
+): Promise<ConversionResult> {
+  const bytes = await readFileBytes(file);
+  return call(
+    "parquetToCsv",
+    {
+      bytes,
+      selectColumns: options.selectColumns,
+      rowLimit: options.rowLimit,
+      delimiter: options.delimiter,
+    },
+    [bytes.buffer],
+  );
+}
+
+export async function validateMergeSchemas(
+  files: File[],
+  options: { hasHeader: boolean; delimiter: CsvReadDelimiter; skipRows: number },
+): Promise<SchemaValidationResult> {
+  const buffers = await Promise.all(files.map(readFileBytes));
+  return call(
+    "validateMergeSchemas",
+    {
+      names: files.map((file) => file.name),
+      files: buffers,
+      hasHeader: options.hasHeader,
+      delimiter: options.delimiter === "auto" ? null : options.delimiter,
+      skipRows: options.skipRows,
+    },
+    buffers.map((buffer) => buffer.buffer),
+  );
+}
+
+export async function mergeCsvsToParquet(
+  files: File[],
+  options: {
+    hasHeader: boolean;
+    compression: ParquetCompression;
+    schemaMode: SchemaMode;
+    delimiter: CsvReadDelimiter;
+    skipRows: number;
+  },
+  onProgress?: (progress: MergeProgress) => void,
+): Promise<ConversionResult> {
+  const buffers = await Promise.all(files.map(readFileBytes));
+  return call(
+    "mergeCsvs",
+    {
+      names: files.map((file) => file.name),
+      files: buffers,
+      hasHeader: options.hasHeader,
+      compression: options.compression,
+      schemaMode: options.schemaMode,
+      delimiter: options.delimiter === "auto" ? null : options.delimiter,
+      skipRows: options.skipRows,
+    },
+    buffers.map((buffer) => buffer.buffer),
+    onProgress,
+  );
+}

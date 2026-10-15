@@ -195,13 +195,6 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ["hash", "md5", "sha256", "sha512", "digest"],
   },
   {
-    id: "gzip",
-    name: "Gzip Compress / Decompress",
-    category: "encode",
-    tier: "pro",
-    keywords: ["gzip", "compress", "decompress", "deflate"],
-  },
-  {
     id: "csv-to-ddl",
     name: "CSV → CREATE TABLE",
     category: "convert",

@@ -1,0 +1,25 @@
+{
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "No",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "Title",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "Inventors",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "Country",
+      "nullable": true
+    }
+  ],
+  "path": "preamble_semicolon.csv"
+}

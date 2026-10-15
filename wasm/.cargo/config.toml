@@ -1,0 +1,5 @@
+# zstd-sys compiles C; the Rust wasm target ships no C toolchain, so point the
+# `cc` crate at Homebrew LLVM (Apple clang has no wasm backend).
+[env]
+CC_wasm32_unknown_unknown = "/opt/homebrew/opt/llvm/bin/clang"
+AR_wasm32_unknown_unknown = "/opt/homebrew/opt/llvm/bin/llvm-ar"
