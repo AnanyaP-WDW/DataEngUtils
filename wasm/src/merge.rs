@@ -86,12 +86,14 @@ pub fn validate_merge_schemas(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn merge_csvs(
     names: &[String],
     files: &[&[u8]],
     mode: SchemaMode,
     options: &CsvOptions,
     compression: &str,
+    on_progress: &mut dyn FnMut(usize, usize, u64, &str),
 ) -> EngineResult<ConversionOutput> {
     if names.is_empty() {
         return Err(EngineError::new("merge-empty", "At least one CSV file is required"));
@@ -99,8 +101,11 @@ pub fn merge_csvs(
 
     let mut schemas: Vec<SchemaRef> = Vec::with_capacity(files.len());
     let mut per_file: Vec<Vec<RecordBatch>> = Vec::with_capacity(files.len());
-    for bytes in files {
+    let mut bytes_read = 0u64;
+    for (index, bytes) in files.iter().enumerate() {
         let (schema, batches) = csv::read_batches(bytes, options)?;
+        bytes_read += bytes.len() as u64;
+        on_progress(index + 1, files.len(), bytes_read, &names[index]);
         schemas.push(schema);
         per_file.push(batches);
     }

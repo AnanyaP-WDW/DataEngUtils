@@ -1,0 +1,170 @@
+/**
+ * Engine Web Worker. Loads the WASM module once, then handles request/response
+ * messages from `lib/engine.ts`. Merge progress is posted back mid-request via
+ * the wasm-bindgen callback.
+ */
+import init, {
+  csv_schema,
+  csv_to_parquet,
+  inspect_avro,
+  inspect_parquet,
+  merge_csvs,
+  parquet_schema,
+  parquet_to_csv,
+  validate_merge_schemas,
+} from "@engine";
+import wasmUrl from "../../wasm/pkg/dataengutils_engine_bg.wasm?url";
+
+interface WorkerScope {
+  onmessage: ((event: MessageEvent) => void) | null;
+  postMessage(message: unknown, transfer?: Transferable[]): void;
+}
+
+interface WasmConversion {
+  bytes: Uint8Array;
+  rowCount: number;
+  columnCount: number;
+}
+
+const scope = self as unknown as WorkerScope;
+
+let ready: Promise<unknown> | null = null;
+function ensureReady(): Promise<unknown> {
+  ready ??= init({ module_or_path: wasmUrl });
+  return ready;
+}
+
+function normalizeConversion(value: unknown): {
+  bytes: Uint8Array;
+  row_count: number;
+  column_count: number;
+} {
+  const output = value as WasmConversion;
+  return {
+    bytes: output.bytes,
+    row_count: output.rowCount,
+    column_count: output.columnCount,
+  };
+}
+
+function normalizeError(error: unknown): { code: string; message: string } {
+  if (error && typeof error === "object" && "message" in error) {
+    const { code, message } = error as { code?: unknown; message?: unknown };
+    return {
+      code: typeof code === "string" ? code : "engine",
+      message: typeof message === "string" ? message : String(error),
+    };
+  }
+  return { code: "engine", message: String(error) };
+}
+
+function run(id: number, op: string, payload: Record<string, unknown>): unknown {
+  switch (op) {
+    case "inspectParquet": {
+      const { name, bytes } = payload as { name: string; bytes: Uint8Array };
+      return inspect_parquet(name, bytes);
+    }
+    case "parquetSchema": {
+      const { name, bytes } = payload as { name: string; bytes: Uint8Array };
+      return parquet_schema(name, bytes);
+    }
+    case "inspectAvro": {
+      const { name, bytes } = payload as { name: string; bytes: Uint8Array };
+      return inspect_avro(name, bytes);
+    }
+    case "csvSchema": {
+      const { name, bytes, hasHeader, delimiter, skipRows } = payload as {
+        name: string;
+        bytes: Uint8Array;
+        hasHeader: boolean;
+        delimiter: string | null;
+        skipRows: number;
+      };
+      return csv_schema(name, bytes, hasHeader, delimiter, skipRows);
+    }
+    case "parquetToCsv": {
+      const { bytes, selectColumns, rowLimit, delimiter } = payload as {
+        bytes: Uint8Array;
+        selectColumns: string[];
+        rowLimit: number | null;
+        delimiter: string;
+      };
+      return normalizeConversion(
+        parquet_to_csv(bytes, selectColumns, rowLimit, delimiter),
+      );
+    }
+    case "csvToParquet": {
+      const { bytes, hasHeader, delimiter, skipRows, compression } = payload as {
+        bytes: Uint8Array;
+        hasHeader: boolean;
+        delimiter: string | null;
+        skipRows: number;
+        compression: string;
+      };
+      return normalizeConversion(
+        csv_to_parquet(bytes, hasHeader, delimiter, skipRows, compression),
+      );
+    }
+    case "validateMergeSchemas": {
+      const { names, files, hasHeader, delimiter, skipRows } = payload as {
+        names: string[];
+        files: Uint8Array[];
+        hasHeader: boolean;
+        delimiter: string | null;
+        skipRows: number;
+      };
+      return validate_merge_schemas(names, files, hasHeader, delimiter, skipRows);
+    }
+    case "mergeCsvs": {
+      const { names, files, hasHeader, delimiter, skipRows, compression, schemaMode } =
+        payload as {
+          names: string[];
+          files: Uint8Array[];
+          hasHeader: boolean;
+          delimiter: string | null;
+          skipRows: number;
+          compression: string;
+          schemaMode: string;
+        };
+      const onProgress = (done: number, total: number, bytesRead: number, current: string) => {
+        scope.postMessage({
+          id,
+          progress: {
+            files_done: done,
+            files_total: total,
+            bytes_read: bytesRead,
+            current_file: current,
+          },
+        });
+      };
+      return normalizeConversion(
+        merge_csvs(
+          names,
+          files,
+          schemaMode,
+          hasHeader,
+          delimiter,
+          skipRows,
+          compression,
+          onProgress,
+        ),
+      );
+    }
+    default:
+      throw { code: "engine-op", message: `Unknown operation: ${op}` };
+  }
+}
+
+scope.onmessage = async (event: MessageEvent) => {
+  const { id, op, payload } = event.data as {
+    id: number;
+    op: string;
+    payload: Record<string, unknown>;
+  };
+  try {
+    await ensureReady();
+    scope.postMessage({ id, ok: true, result: run(id, op, payload) });
+  } catch (error) {
+    scope.postMessage({ id, ok: false, error: normalizeError(error) });
+  }
+};

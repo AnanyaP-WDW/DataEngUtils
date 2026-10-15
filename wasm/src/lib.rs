@@ -149,6 +149,7 @@ pub fn validate_merge_schemas(
 }
 
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub fn merge_csvs(
     names: js_sys::Array,
     files: js_sys::Array,
@@ -157,6 +158,7 @@ pub fn merge_csvs(
     delimiter: Option<String>,
     skip_rows: usize,
     compression: String,
+    on_progress: Option<js_sys::Function>,
 ) -> JsResult<JsValue> {
     let options = CsvOptions {
         has_header,
@@ -171,7 +173,21 @@ pub fn merge_csvs(
     let names = collect_names(&names);
     let files = collect_files(&files)?;
     let refs: Vec<&[u8]> = files.iter().map(Vec::as_slice).collect();
+
+    let mut progress = |done: usize, total: usize, bytes_read: u64, current: &str| {
+        if let Some(callback) = &on_progress {
+            let _ = callback.call4(
+                &JsValue::NULL,
+                &JsValue::from_f64(done as f64),
+                &JsValue::from_f64(total as f64),
+                &JsValue::from_f64(bytes_read as f64),
+                &JsValue::from_str(current),
+            );
+        }
+    };
+
     conversion_to_js(
-        merge::merge_csvs(&names, &refs, mode, &options, &compression).map_err(throw)?,
+        merge::merge_csvs(&names, &refs, mode, &options, &compression, &mut progress)
+            .map_err(throw)?,
     )
 }

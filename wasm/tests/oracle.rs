@@ -262,7 +262,7 @@ fn permissive_merge_matches_polars() {
     let b = bytes("csv/merge_b.csv");
     let files: Vec<&[u8]> = vec![&a, &b];
 
-    let output = merge_csvs(&names, &files, SchemaMode::Permissive, &csv_options(true, 0), "snappy")
+    let output = merge_csvs(&names, &files, SchemaMode::Permissive, &csv_options(true, 0), "snappy", &mut |_, _, _, _| {})
         .unwrap();
     assert_eq!(output.row_count, 4);
     assert_eq!(output.column_count, 3);
@@ -281,7 +281,7 @@ fn strict_merge_rejects_schema_mismatch() {
     let b = bytes("csv/merge_b.csv");
     let files: Vec<&[u8]> = vec![&a, &b];
 
-    let error = merge_csvs(&names, &files, SchemaMode::Strict, &csv_options(true, 0), "snappy")
+    let error = merge_csvs(&names, &files, SchemaMode::Strict, &csv_options(true, 0), "snappy", &mut |_, _, _, _| {})
         .unwrap_err();
     assert_eq!(error.code, "merge-schema-mismatch");
     assert!(error.message.contains("Schema mismatch in strict mode"));

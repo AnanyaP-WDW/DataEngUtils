@@ -3,23 +3,18 @@ import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
-import { formatInvokeError } from "../../lib/dev-log";
-import type { ToolComponentProps } from "../../lib/tool-types";
 import {
-  fileName,
-  formatBytes,
+  engineErrorMessage,
   mergeCsvsToParquet,
-  onMergeProgress,
-  promptSavePath,
-  showInFinder,
   validateMergeSchemas,
-  type ConversionResult,
   type CsvReadDelimiter,
-  type MergeProgressPayload,
+  type MergeProgress,
   type ParquetCompression,
   type SchemaMode,
   type SchemaValidationResult,
-} from "../../lib/tauri";
+} from "../../lib/engine";
+import { downloadBlob, fileName, formatBytes } from "../../lib/files";
+import type { ToolComponentProps } from "../../lib/tool-types";
 import {
   COMPRESSION_OPTIONS,
   DEFAULT_COMPRESSION,
@@ -28,9 +23,16 @@ import {
   SCHEMA_MODE_OPTIONS,
 } from "./config";
 
+interface Conversion {
+  bytes: Uint8Array;
+  outputName: string;
+  rowCount: number;
+  columnCount: number;
+}
+
 function defaultMergedName(files: SelectedFile[]): string {
   if (files.length === 0) return "merged.parquet";
-  const first = fileName(files[0].path).replace(/\.[^.]+$/, "");
+  const first = fileName(files[0].file.name).replace(/\.[^.]+$/, "");
   const base = first.replace(/_\d+$/, "");
   return `${base || first}_merged.parquet`;
 }
@@ -44,33 +46,16 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
   const [delimiter, setDelimiter] = useState<CsvReadDelimiter>("auto");
   const [skipRows, setSkipRows] = useState(0);
   const [validation, setValidation] = useState<SchemaValidationResult | null>(null);
-  const [progress, setProgress] = useState<MergeProgressPayload | null>(null);
-  const [result, setResult] = useState<ConversionResult | null>(null);
+  const [progress, setProgress] = useState<MergeProgress | null>(null);
+  const [conversion, setConversion] = useState<Conversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setValidation(null);
-    setResult(null);
+    setConversion(null);
     setError(null);
     setProgress(null);
-  }, [files]);
-
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    void onMergeProgress((payload) => setProgress(payload)).then((cleanup) => {
-      unlisten = cleanup;
-    });
-    return () => {
-      unlisten?.();
-    };
-  }, []);
-
-  const defaultOutputPath = useCallback(() => {
-    if (files.length === 0) return "merged.parquet";
-    const first = files[0].path;
-    const directory = first.slice(0, first.lastIndexOf("/") + 1);
-    return `${directory}${defaultMergedName(files)}`;
   }, [files]);
 
   const validateSchemas = useCallback(async () => {
@@ -79,14 +64,12 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
     setError(null);
     try {
       const report = await validateMergeSchemas(
-        files.map((file) => file.path),
-        hasHeader,
-        delimiter,
-        skipRows,
+        files.map((file) => file.file),
+        { hasHeader, delimiter, skipRows },
       );
       setValidation(report);
     } catch (validationError) {
-      setError(formatInvokeError(validationError, "Schema validation failed"));
+      setError(engineErrorMessage(validationError, "Schema validation failed"));
     } finally {
       setBusy(false);
     }
@@ -94,35 +77,31 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
 
   const merge = useCallback(async () => {
     if (files.length === 0) return;
-    const outputPath = await promptSavePath({
-      title: "Save merged Parquet file",
-      defaultPath: defaultOutputPath(),
-      extension: "parquet",
-      filterName: "Parquet",
-    });
-    if (!outputPath) return;
-
     setBusy(true);
     setError(null);
     setProgress(null);
     try {
-      const output = await mergeCsvsToParquet({
-        inputPaths: files.map((file) => file.path),
-        outputPath,
-        hasHeader,
-        compression,
-        schemaMode,
-        delimiter,
-        skipRows,
+      const outputName = defaultMergedName(files);
+      const output = await mergeCsvsToParquet(
+        files.map((file) => file.file),
+        { hasHeader, compression, schemaMode, delimiter, skipRows },
+        setProgress,
+      );
+      downloadBlob(output.bytes, outputName);
+      setConversion({
+        bytes: output.bytes,
+        outputName,
+        rowCount: output.row_count,
+        columnCount: output.column_count,
       });
-      setResult(output);
     } catch (mergeError) {
-      setError(formatInvokeError(mergeError, "Merge failed"));
+      setError(engineErrorMessage(mergeError, "Merge failed"));
     } finally {
       setBusy(false);
     }
-  }, [compression, defaultOutputPath, delimiter, files, hasHeader, schemaMode, skipRows]);
+  }, [compression, delimiter, files, hasHeader, schemaMode, skipRows]);
 
+  const totalInputBytes = files.reduce((sum, entry) => sum + entry.file.size, 0);
   const progressPercent =
     progress && progress.files_total > 0
       ? Math.round((progress.files_done / progress.files_total) * 100)
@@ -232,7 +211,7 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
           onClick={() => void merge()}
           className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
-          {busy ? "Saving..." : "Merge and Save"}
+          {busy ? "Saving..." : "Merge and Download"}
         </button>
       </div>
 
@@ -285,11 +264,17 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
         </div>
       )}
 
-      <FileToolResult
-        result={result}
-        inputLabel="Total input"
-        onShowInFinder={(path) => void showInFinder(path)}
-      />
+      {conversion && (
+        <FileToolResult
+          outputName={conversion.outputName}
+          rowCount={conversion.rowCount}
+          columnCount={conversion.columnCount}
+          inputSizeBytes={totalInputBytes}
+          outputSizeBytes={conversion.bytes.length}
+          inputLabel="Total input"
+          onDownload={() => downloadBlob(conversion.bytes, conversion.outputName)}
+        />
+      )}
     </div>
   );
 }

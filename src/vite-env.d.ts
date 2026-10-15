@@ -1,1 +1,49 @@
 /// <reference types="vite/client" />
+
+declare module "@engine" {
+  export function inspect_parquet(name: string, bytes: Uint8Array): unknown;
+  export function parquet_schema(name: string, bytes: Uint8Array): unknown;
+  export function inspect_avro(name: string, bytes: Uint8Array): unknown;
+  export function csv_schema(
+    name: string,
+    bytes: Uint8Array,
+    hasHeader: boolean,
+    delimiter: string | null,
+    skipRows: number,
+  ): unknown;
+  export function csv_to_parquet(
+    bytes: Uint8Array,
+    hasHeader: boolean,
+    delimiter: string | null,
+    skipRows: number,
+    compression: string,
+  ): unknown;
+  export function parquet_to_csv(
+    bytes: Uint8Array,
+    selectColumns: string[],
+    rowLimit: number | null,
+    delimiter: string,
+  ): unknown;
+  export function validate_merge_schemas(
+    names: string[],
+    files: Uint8Array[],
+    hasHeader: boolean,
+    delimiter: string | null,
+    skipRows: number,
+  ): unknown;
+  export function merge_csvs(
+    names: string[],
+    files: Uint8Array[],
+    mode: string,
+    hasHeader: boolean,
+    delimiter: string | null,
+    skipRows: number,
+    compression: string,
+    onProgress?: (done: number, total: number, bytesRead: number, current: string) => void,
+  ): unknown;
+
+  const init: (input?: {
+    module_or_path: string | URL | Request | Response | BufferSource | WebAssembly.Module;
+  }) => Promise<unknown>;
+  export default init;
+}

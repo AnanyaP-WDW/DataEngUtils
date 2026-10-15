@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "pretest:e2e": "npm run wasm:build",
     "test:wasm": "vitest run --config vitest.wasm.config.ts",
     "wasm:build": "wasm-pack build wasm --release --target web",
     "license:key": "npx tsx scripts/generate-test-license.ts",

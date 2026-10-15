@@ -3,14 +3,14 @@ import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
-import { formatInvokeError } from "../../lib/dev-log";
-import type { ToolComponentProps } from "../../lib/tool-types";
 import {
-  formatBytes,
+  engineErrorMessage,
   inspectAvro,
   type AvroInspectResult,
   type PreviewTable as PreviewTableData,
-} from "../../lib/tauri";
+} from "../../lib/engine";
+import { formatBytes } from "../../lib/files";
+import type { ToolComponentProps } from "../../lib/tool-types";
 
 function PreviewTable({ table }: { table: PreviewTableData }) {
   if (table.columns.length === 0) return null;
@@ -58,9 +58,9 @@ export function AvroFileInspectorTool(_props: ToolComponentProps) {
     void (async () => {
       setBusy(true);
       try {
-        setInspection(await inspectAvro(files[0].path));
+        setInspection(await inspectAvro(files[0].file));
       } catch (inspectError) {
-        setError(formatInvokeError(inspectError, "Avro inspection failed"));
+        setError(engineErrorMessage(inspectError, "Avro inspection failed"));
       } finally {
         setBusy(false);
       }
