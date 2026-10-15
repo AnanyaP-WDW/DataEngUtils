@@ -1,6 +1,5 @@
 /**
- * Web storage layer. Replaces `@tauri-apps/plugin-store` so the app runs
- * entirely in a browser: values live in `localStorage` under a per-file prefix.
+ * Web storage layer: values live in `localStorage` under a per-file prefix.
  *
  * ponytail: falls back to an in-memory map when `localStorage` is unavailable
  * (Vitest runs in node), so import-time store construction and tests keep
@@ -27,7 +26,7 @@ function writeRaw(fullKey: string, value: string): void {
   else memory.set(fullKey, value);
 }
 
-/** Minimal drop-in for the Tauri `LazyStore` API used by this app. */
+/** Async key/value store backed by localStorage. */
 export class LazyStore {
   constructor(private readonly filename: string) {}
 

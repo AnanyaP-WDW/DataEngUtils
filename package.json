@@ -15,8 +15,7 @@
     "pretest:e2e": "npm run wasm:build",
     "test:wasm": "vitest run --config vitest.wasm.config.ts",
     "wasm:build": "wasm-pack build wasm --release --target web",
-    "license:key": "npx tsx scripts/generate-test-license.ts",
-    "tauri": "tauri"
+    "license:key": "npx tsx scripts/generate-test-license.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.8.0",
@@ -26,14 +25,6 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/theme-one-dark": "^6.1.2",
     "@codemirror/view": "^6.36.4",
-    "@tauri-apps/api": "^2.4.0",
-    "@tauri-apps/plugin-clipboard-manager": "^2.2.2",
-    "@tauri-apps/plugin-dialog": "^2.2.0",
-    "@tauri-apps/plugin-fs": "^2.2.0",
-    "@tauri-apps/plugin-global-shortcut": "^2.2.0",
-    "@tauri-apps/plugin-shell": "^2.2.0",
-    "@tauri-apps/plugin-store": "^2.2.0",
-    "@tauri-apps/plugin-updater": "^2.7.1",
     "codemirror": "^6.0.1",
     "cron-parser": "^4.9.0",
     "cronstrue": "^2.50.0",
@@ -52,7 +43,6 @@
     "@eslint/js": "^9.21.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.0.9",
-    "@tauri-apps/cli": "^2.4.0",
     "@types/diff": "^7.0.2",
     "@types/js-yaml": "^4.0.9",
     "@types/react": "^18.3.18",

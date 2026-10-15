@@ -1,8 +1,8 @@
 # DataEngUtils WASM engine
 
 Client-side Parquet/Avro engine for the browser app. Pure Rust (arrow-rs) compiled
-to `wasm32-unknown-unknown`; replaces the old Tauri/Polars backend so reading and
-writing files happens entirely in the user's browser.
+to `wasm32-unknown-unknown`; it replaces the previous Polars-based desktop backend
+so reading and writing files happens entirely in the user's browser.
 
 ## Host contract
 

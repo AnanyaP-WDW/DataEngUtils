@@ -108,7 +108,7 @@ function formatLicenseVerificationError(error: unknown): string {
     lower.includes("not supported") ||
     lower.includes("operation is not supported")
   ) {
-    return "License verification is not supported on this device. macOS 14 (Sonoma) or later is required.";
+    return "License verification is not supported in this browser. Please update to a recent version of Chrome or Firefox.";
   }
 
   if (import.meta.env.DEV && detail) {

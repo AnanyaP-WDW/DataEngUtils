@@ -5,6 +5,8 @@
 
 > **Status (repo reality, July 2026):** Phases 0–2 are **shipped** — 30 tools live and registered, Demo/Pro gating complete (`demo_pro_plan.md`), design system done (`design_spec.md`), CI green (lint/typecheck/test/cargo check/clippy). This v3 plan focuses on what remains: shipping the app + finishing the curated toolset. The payment plan (§8) is untouched.
 
+> **Superseded (browser pivot):** This v3 plan describes the original **Tauri desktop** app. The project is now a **100% client-side browser** app (Chrome + Firefox, no server, no data leaves the device) with the Parquet/Avro engine compiled to WebAssembly. See [`browser_plan.md`](./browser_plan.md) for the current plan and [`AGENTS.md`](./AGENTS.md) for the architecture. The content below is kept for history.
+
 ---
 
 ## 0. Vision & Positioning

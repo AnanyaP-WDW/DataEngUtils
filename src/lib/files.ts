@@ -1,6 +1,6 @@
 /**
- * Browser file helpers: path/size formatting, File reads, and downloads.
- * The pure path helpers previously lived in `lib/tauri.ts`.
+ * Browser file helpers: path/size formatting, File reads, downloads, and the
+ * in-memory size guard used by the file tools.
  */
 
 export function formatBytes(bytes: number): string {

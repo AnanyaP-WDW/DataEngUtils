@@ -2,7 +2,7 @@
 
 ## 1. Design Philosophy
 
-The goal is to create a **native macOS feel** using web technologies (React + Tailwind CSS v4 + Tauri). The app should feel indistinguishable from a Swift-built application like DevUtils or standard Apple utilities. 
+The goal is to create a **native macOS feel** using web technologies (React + Tailwind CSS v4), rendered in the browser. The app should feel like a Swift-built utility such as DevUtils or a standard Apple tool.
 
 **Key Principles:**
 1. **System Typography:** Use system fonts strictly (SF Pro, SF Mono).
@@ -45,7 +45,7 @@ Map Tailwind classes to CSS variables that swap automatically via `@media (prefe
 ## 3. Core Component Specs
 
 ### 3.1 App Shell (Layout)
-- **Title Bar:** Tauri overlay title bar (no custom drawn buttons, let macOS handle traffic lights).
+- **Header:** A compact top bar with the app logo, search, theme toggle, and settings — no native window chrome.
 - **Sidebar:** Fixed width (e.g., 250px), `backdrop-blur-2xl`, lists tools in categories. 
 - **Active State in Sidebar:** Rounded rectangle (`rounded-md`) with accent blue background and white text when selected.
 
@@ -80,11 +80,11 @@ These milestones are designed for an AI agent to execute iteratively. Do not pro
 - [x] CSS variables are defined for light and dark modes (bg, panel, text, border, accent).
 - [x] App automatically switches based on `theme` state or OS preference.
 
-### M2_UI: Native Window Shell & Sidebar
+### M2_UI: App Shell & Sidebar
 **Goal:** Restyle `App.tsx`, `Header.tsx`, and `Sidebar.tsx` to match macOS vibrancy and layout.
-**Scope:** Tauri window transparency (if applicable), sidebar styling, search input.
+**Scope:** Header, sidebar styling, search input.
 **Exit Conditions:**
-- [x] The window uses a hidden title bar (`titleBarStyle: "Overlay"` in Tauri).
+- [x] The header is a compact top bar (no native window chrome).
 - [x] Sidebar has a translucent blurred background (`backdrop-blur-xl`).
 - [x] Search bar inside sidebar/header looks like a macOS spotlight/search field (rounded full, gray background).
 - [x] Selected tool in sidebar has a native-looking rounded blue highlight.
@@ -108,10 +108,10 @@ These milestones are designed for an AI agent to execute iteratively. Do not pro
 - [x] Padding inside the editor is comfortable (e.g., 12px or 16px).
 
 ### M5_UI: Overlays, Notifications & Modals
-**Goal:** Style the `ClipboardBanner`, `LicenseNudge`, and `ToolError` components natively.
-**Scope:** Banners, modals, tooltips.
+**Goal:** Style the `LicenseNudge`, `LicenseModal`, and `ToolError` components natively.
+**Scope:** Modals, banners, tooltips.
 **Exit Conditions:**
-- [x] `ClipboardBanner` spans the top with a subtle accent background and native close/action buttons.
+- [x] `LicenseModal` overlays the app with a dark backdrop, a floating card, and accent action buttons.
 - [x] `LicenseNudge` modal overlays the app with a dark backdrop and a stylized floating card (heavy drop shadow, rounded corners).
 - [x] Error states use a subdued red/amber aesthetic rather than harsh, high-contrast colors.
 - [x] All floating elements use `shadow-xl` or similar for depth.

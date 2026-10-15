@@ -6,7 +6,23 @@ Thanks for your interest in contributing.
 
 1. Fork and clone the repository.
 2. Run `npm install`.
-3. Start development with `npm run tauri dev`.
+3. Start development with `npm run dev` and open the printed localhost URL.
+
+The app is 100% client-side. Everything — including Parquet/Avro parsing — runs
+in the browser; there is no server and no data leaves the device.
+
+### Building the WASM engine (only needed for the 5 file tools)
+
+The Parquet/Avro tools run on a Rust engine compiled to WebAssembly. Prebuilt
+output is not committed, so build it once:
+
+```bash
+npm run wasm:build
+```
+
+This needs a Rust toolchain plus a wasm-capable `clang` (the `zstd-sys`
+dependency compiles C). `wasm/README.md` has the host contract, the size budget,
+and the macOS `CC_wasm32_unknown_unknown` note for Homebrew LLVM.
 
 ## Before opening a PR
 
@@ -15,34 +31,36 @@ Ensure all checks pass locally:
 ```bash
 npm run lint
 npm run typecheck
-cd src-tauri && cargo check && cargo clippy -- -D warnings
+npm run test
+npm run wasm:build && npm run test:e2e   # if engine is built
+cd wasm && cargo clippy --all-targets -- -D warnings
 ```
 
 ## Code conventions
 
-- Match existing file layout under `src/tools/`, `src/components/`, and `src/lib/`.
-- Rust file I/O tools live in `src-tauri/src/commands/`.
-- Text/schema tools stay in the React frontend unless they need native file access.
-- Keep changes focused — one tool or one milestone slice per PR when possible.
+- Match the existing file layout under `src/tools/`, `src/components/`, and
+  `src/lib/`.
+- Prefer pure functions in a tool's `format.ts` (or `src/lib/`) with a small
+  Vitest unit test.
+- The 5 file tools call the WASM engine through `src/lib/engine.ts`. Do not
+  import from `wasm/pkg` directly.
+- Keep everything client-side: no network calls, no server, no data exfiltration.
+- Keep changes focused — one tool or one plan chunk per PR when possible.
 
-## Milestone workflow
+## Workflow
 
-Work follows the ordered milestones in [plan.md](./plan.md). Do not skip ahead without meeting exit criteria for the current milestone.
+Work follows the ordered chunks in [browser_plan.md](./browser_plan.md). Do not
+skip ahead without meeting the exit criteria for the current chunk.
 
-## Building a universal macOS binary
+## Testing
 
-One `.app` / `.dmg` covering both Intel and Apple Silicon:
+- Unit tests: Vitest, `node` environment (`src/**/*.test.ts`).
+- E2E: Playwright against the production build, Chromium + Firefox
+  (`e2e/*.spec.ts`). A network guard fails any test that makes an off-origin
+  request.
+- Engine: `cd wasm && cargo test` (host oracle vs `e2e/fixtures`), plus
+  `npm run test:wasm` and `wasm-pack test`.
 
-```bash
-rustup target add x86_64-apple-darwin aarch64-apple-darwin
-npm run tauri build -- --target universal-apple-darwin
-```
+## Deployment
 
-Verify both slices are present:
-
-```bash
-file src-tauri/target/universal-apple-darwin/release/bundle/macos/DataEngUtils.app/Contents/MacOS/DataEngUtils
-# → Mach-O universal binary with 2 architectures: [x86_64] [arm64]
-```
-
-Output bundles land in `src-tauri/target/universal-apple-darwin/release/bundle/`.
+The static `dist/` output deploys to Cloudflare Pages.
