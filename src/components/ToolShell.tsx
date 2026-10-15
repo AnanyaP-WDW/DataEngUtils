@@ -139,6 +139,7 @@ export function ToolShell({
                   theme={theme}
                   readOnly={locked}
                   placeholderText="Type or paste input..."
+                  ariaLabel={`${title} input`}
                 />
               </LockedInputSurface>
             </div>
@@ -169,6 +170,7 @@ export function ToolShell({
                   theme={theme}
                   readOnly
                   placeholderText="Output appears here..."
+                  ariaLabel={`${title} output`}
                 />
               </div>
             </div>

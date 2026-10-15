@@ -23,6 +23,10 @@ wasm/webdriver.json
 test-results/
 playwright-report/
 
+# Visual review screenshots
+screenshots/
+lighthouse-report.json
+
 # Local test fixtures (sample CSV/Parquet files)
 /test/
 

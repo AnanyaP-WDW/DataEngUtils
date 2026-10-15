@@ -14,15 +14,23 @@ function policyFromHeaders(): string {
 
 const CSP = policyFromHeaders();
 
+// The service worker is unrelated here and its request handling races with
+// response-rewriting routes.
+test.use({ serviceWorkers: "block" });
+
 // `vite preview` does not apply Cloudflare `_headers`, so inject the same policy
 // on every response to prove the app is compatible with it.
 test.beforeEach(async ({ context }) => {
   await context.route("**/*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      headers: { ...response.headers(), "content-security-policy": CSP },
-    });
+    try {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), "content-security-policy": CSP },
+      });
+    } catch {
+      // A request was aborted mid-flight (navigation/prefetch); nothing to do.
+    }
   });
 });
 

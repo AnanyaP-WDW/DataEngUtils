@@ -1,7 +1,8 @@
 import { test as base, expect } from "@playwright/test";
 
-interface OfflineGuard {
+interface Guards {
   externalRequests: string[];
+  consoleErrors: string[];
 }
 
 const LICENSE_STATE_KEY = "dataengutils:license.json:state";
@@ -16,11 +17,19 @@ const LICENSED_STATE = {
   lastRevocationCheck: null,
 };
 
+/** Console errors that are expected and not app bugs. */
+const IGNORED_CONSOLE_ERRORS = [
+  // Expected while a test deliberately takes the browser offline.
+  /ERR_INTERNET_DISCONNECTED/,
+  /Failed to fetch/,
+];
+
 /**
- * Auto fixture: fails the test if the app sends any request off-origin, so a
- * regression that phones home (analytics, fonts, a stray fetch) is caught.
+ * Auto fixtures shared by every test:
+ * - `externalRequests` fails the test on any off-origin request (privacy).
+ * - `consoleErrors` fails the test on any console error or uncaught exception.
  */
-export const test = base.extend<OfflineGuard>({
+export const test = base.extend<Guards>({
   externalRequests: [
     async ({ page, baseURL }, use) => {
       const origin = new URL(baseURL ?? "http://localhost:4173").origin;
@@ -34,6 +43,24 @@ export const test = base.extend<OfflineGuard>({
 
       await use(requests);
       expect(requests, "app must not make external network requests").toEqual([]);
+    },
+    { auto: true },
+  ],
+  consoleErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      const record = (text: string) => {
+        if (!IGNORED_CONSOLE_ERRORS.some((pattern) => pattern.test(text))) {
+          errors.push(text);
+        }
+      };
+      page.on("console", (message) => {
+        if (message.type() === "error") record(message.text());
+      });
+      page.on("pageerror", (error) => record(String(error)));
+
+      await use(errors);
+      expect(errors, "no console errors during the test").toEqual([]);
     },
     { auto: true },
   ],

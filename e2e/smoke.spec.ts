@@ -6,7 +6,7 @@ test("loads the app shell without external requests", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "DataEngUtils" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Offline-first data engineering utilities"),
+    page.getByText("Your files never leave your device"),
   ).toBeVisible();
 });
 

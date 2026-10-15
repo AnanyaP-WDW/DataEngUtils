@@ -25,6 +25,7 @@ function AppShell() {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemeMode>("dark");
   const [splitPaneRatio, setSplitPaneRatio] = useState(0.5);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -100,6 +101,7 @@ function AppShell() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
+        onToggleSidebar={() => setSidebarOpen((value) => !value)}
       />
 
       <div className="flex min-h-0 flex-1 bg-[var(--bg-app)]">
@@ -108,6 +110,8 @@ function AppShell() {
           activeToolId={activeToolId}
           licensed={licenseState.licensed}
           onSelectTool={handleSelectTool}
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
         />
 
         <main className="min-w-0 flex-1 bg-[var(--bg-panel)]">
@@ -140,7 +144,7 @@ function AppShell() {
                   DataEngUtils
                 </h2>
                 <p className="text-sm text-[var(--text-muted)]">
-                  Offline-first data engineering utilities
+                  Runs 100% in your browser. Your files never leave your device.
                 </p>
               </div>
               <p className="mt-2 text-xs text-[var(--text-muted)]">

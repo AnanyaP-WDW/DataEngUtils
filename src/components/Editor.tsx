@@ -17,6 +17,7 @@ interface EditorProps {
   readOnly?: boolean;
   placeholderText?: string;
   className?: string;
+  ariaLabel?: string;
 }
 
 function languageExtension(language: EditorLanguage) {
@@ -89,6 +90,7 @@ export function Editor({
   readOnly = false,
   placeholderText,
   className = "",
+  ariaLabel,
 }: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -112,6 +114,11 @@ export function Editor({
         keymap.of([...defaultKeymap, ...historyKeymap]),
         languageExtension(language),
         nativeEditorTheme(theme),
+        EditorView.contentAttributes.of({
+          ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
+          // Tabbable content also makes the editor's scroll region accessible.
+          tabindex: "0",
+        }),
         readOnly ? EditorView.editable.of(false) : [],
         placeholderText ? placeholder(placeholderText) : [],
         updateListener,
@@ -130,7 +137,7 @@ export function Editor({
     };
     // value is synced in the effect below; omit here to avoid remounting on every keystroke
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language, placeholderText, readOnly, theme]);
+  }, [ariaLabel, language, placeholderText, readOnly, theme]);
 
   useEffect(() => {
     const view = viewRef.current;
