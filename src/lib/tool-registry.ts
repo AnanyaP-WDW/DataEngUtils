@@ -1,65 +1,83 @@
-import { AvroFileInspectorTool } from "../tools/avro-file-inspector";
-import { AvroSchemaValidatorTool } from "../tools/avro-schema-validator";
-import { CsvToParquetTool } from "../tools/csv-to-parquet";
-import { CsvToDdlTool } from "../tools/csv-to-ddl";
-import { DataTypeInspectorTool } from "../tools/data-type-inspector";
-import { DbtYamlValidatorTool } from "../tools/dbt-yaml-validator";
-import { HashGeneratorTool } from "../tools/hash-generator";
-import { JsonSchemaValidatorTool } from "../tools/json-schema-validator";
-import { MergeCsvsToParquetTool } from "../tools/merge-csvs-to-parquet";
-import { MockSqlDataTool } from "../tools/mock-sql-data";
-import { ParquetInspectorTool } from "../tools/parquet-inspector";
-import { ParquetToCsvTool } from "../tools/parquet-to-csv";
-import { SqlQueryExplainerTool } from "../tools/sql-query-explainer";
-import { TestDataGeneratorTool } from "../tools/test-data-generator";
-import type { ComponentType } from "react";
-import { Base64Tool } from "../tools/base64";
-import { ConnectionStringParserTool } from "../tools/connection-string-parser";
-import { CronParserTool } from "../tools/cron-parser";
-import { JsonFormatterTool } from "../tools/json-formatter";
-import { JsonToDdlTool } from "../tools/json-to-ddl";
-import { JsonToInsertTool } from "../tools/json-to-insert";
-import { JsonlInspectorTool } from "../tools/jsonl-inspector";
-import { JwtDebuggerTool } from "../tools/jwt-debugger";
-import { RegexTesterTool } from "../tools/regex-tester";
-import { SqlFormatterTool } from "../tools/sql-formatter";
-import { TextDiffTool } from "../tools/text-diff";
-import { TimestampConverterTool } from "../tools/timestamp-converter";
-import { UrlEncodeTool } from "../tools/url-encode";
-import { UuidGeneratorTool } from "../tools/uuid-generator";
-import { YamlJsonTool } from "../tools/yaml-json";
+import { lazy, type ComponentType } from "react";
 import type { ToolComponentProps } from "./tool-types";
 
+/**
+ * Each tool is loaded on demand, so opening the app ships only the shell plus
+ * the tools actually used. This keeps heavy dependencies (node-sql-parser,
+ * sql-formatter, cron parsers, ...) out of the initial bundle.
+ */
+function lazyTool(
+  loader: () => Promise<Record<string, ComponentType<ToolComponentProps>>>,
+  exportName: string,
+): ComponentType<ToolComponentProps> {
+  return lazy(() =>
+    loader().then((module) => ({ default: module[exportName] })),
+  );
+}
+
 export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> = {
-  "sql-formatter": SqlFormatterTool,
-  "json-formatter": JsonFormatterTool,
-  "yaml-json": YamlJsonTool,
-  "json-to-ddl": JsonToDdlTool,
-  "json-to-insert": JsonToInsertTool,
-  "cron-parser": CronParserTool,
-  "jwt-debugger": JwtDebuggerTool,
-  "connection-string-parser": ConnectionStringParserTool,
-  "timestamp-converter": TimestampConverterTool,
-  "regex-tester": RegexTesterTool,
-  "uuid-generator": UuidGeneratorTool,
-  base64: Base64Tool,
-  "url-encode": UrlEncodeTool,
-  "text-diff": TextDiffTool,
-  "jsonl-inspector": JsonlInspectorTool,
-  "parquet-inspector": ParquetInspectorTool,
-  "avro-file-inspector": AvroFileInspectorTool,
-  "csv-to-parquet": CsvToParquetTool,
-  "parquet-to-csv": ParquetToCsvTool,
-  "merge-csvs-to-parquet": MergeCsvsToParquetTool,
-  "avro-schema-validator": AvroSchemaValidatorTool,
-  "test-data-generator": TestDataGeneratorTool,
-  "mock-sql-data": MockSqlDataTool,
-  "hash-generator": HashGeneratorTool,
-  "csv-to-ddl": CsvToDdlTool,
-  "dbt-yaml-validator": DbtYamlValidatorTool,
-  "json-schema-validator": JsonSchemaValidatorTool,
-  "data-type-inspector": DataTypeInspectorTool,
-  "sql-query-explainer": SqlQueryExplainerTool,
+  "sql-formatter": lazyTool(() => import("../tools/sql-formatter"), "SqlFormatterTool"),
+  "json-formatter": lazyTool(() => import("../tools/json-formatter"), "JsonFormatterTool"),
+  "yaml-json": lazyTool(() => import("../tools/yaml-json"), "YamlJsonTool"),
+  "json-to-ddl": lazyTool(() => import("../tools/json-to-ddl"), "JsonToDdlTool"),
+  "json-to-insert": lazyTool(() => import("../tools/json-to-insert"), "JsonToInsertTool"),
+  "cron-parser": lazyTool(() => import("../tools/cron-parser"), "CronParserTool"),
+  "jwt-debugger": lazyTool(() => import("../tools/jwt-debugger"), "JwtDebuggerTool"),
+  "connection-string-parser": lazyTool(
+    () => import("../tools/connection-string-parser"),
+    "ConnectionStringParserTool",
+  ),
+  "timestamp-converter": lazyTool(
+    () => import("../tools/timestamp-converter"),
+    "TimestampConverterTool",
+  ),
+  "regex-tester": lazyTool(() => import("../tools/regex-tester"), "RegexTesterTool"),
+  "uuid-generator": lazyTool(() => import("../tools/uuid-generator"), "UuidGeneratorTool"),
+  base64: lazyTool(() => import("../tools/base64"), "Base64Tool"),
+  "url-encode": lazyTool(() => import("../tools/url-encode"), "UrlEncodeTool"),
+  "text-diff": lazyTool(() => import("../tools/text-diff"), "TextDiffTool"),
+  "jsonl-inspector": lazyTool(() => import("../tools/jsonl-inspector"), "JsonlInspectorTool"),
+  "parquet-inspector": lazyTool(
+    () => import("../tools/parquet-inspector"),
+    "ParquetInspectorTool",
+  ),
+  "avro-file-inspector": lazyTool(
+    () => import("../tools/avro-file-inspector"),
+    "AvroFileInspectorTool",
+  ),
+  "csv-to-parquet": lazyTool(() => import("../tools/csv-to-parquet"), "CsvToParquetTool"),
+  "parquet-to-csv": lazyTool(() => import("../tools/parquet-to-csv"), "ParquetToCsvTool"),
+  "merge-csvs-to-parquet": lazyTool(
+    () => import("../tools/merge-csvs-to-parquet"),
+    "MergeCsvsToParquetTool",
+  ),
+  "avro-schema-validator": lazyTool(
+    () => import("../tools/avro-schema-validator"),
+    "AvroSchemaValidatorTool",
+  ),
+  "test-data-generator": lazyTool(
+    () => import("../tools/test-data-generator"),
+    "TestDataGeneratorTool",
+  ),
+  "mock-sql-data": lazyTool(() => import("../tools/mock-sql-data"), "MockSqlDataTool"),
+  "hash-generator": lazyTool(() => import("../tools/hash-generator"), "HashGeneratorTool"),
+  "csv-to-ddl": lazyTool(() => import("../tools/csv-to-ddl"), "CsvToDdlTool"),
+  "dbt-yaml-validator": lazyTool(
+    () => import("../tools/dbt-yaml-validator"),
+    "DbtYamlValidatorTool",
+  ),
+  "json-schema-validator": lazyTool(
+    () => import("../tools/json-schema-validator"),
+    "JsonSchemaValidatorTool",
+  ),
+  "data-type-inspector": lazyTool(
+    () => import("../tools/data-type-inspector"),
+    "DataTypeInspectorTool",
+  ),
+  "sql-query-explainer": lazyTool(
+    () => import("../tools/sql-query-explainer"),
+    "SqlQueryExplainerTool",
+  ),
 };
 
 export function getToolComponent(toolId: string) {

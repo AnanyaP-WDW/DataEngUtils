@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AppLogo } from "./components/AppLogo";
 import { Header } from "./components/Header";
 import { LicenseNudge } from "./components/LicenseNudge";
+import { PwaUpdater } from "./components/PwaUpdater";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Sidebar } from "./components/Sidebar";
 import { LicenseProvider, useLicense } from "./lib/license-context";
@@ -111,13 +112,21 @@ function AppShell() {
 
         <main className="min-w-0 flex-1 bg-[var(--bg-panel)]">
           {ActiveToolComponent && activeTool ? (
-            <ActiveToolComponent
-              key={`${activeToolId}:${pendingInput ?? ""}`}
-              theme={resolvedTheme}
-              splitPaneRatio={splitPaneRatio}
-              onSplitPaneRatioChange={handleSplitPaneRatioChange}
-              initialInput={pendingInput}
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--text-muted)]">
+                  Loading tool…
+                </div>
+              }
+            >
+              <ActiveToolComponent
+                key={`${activeToolId}:${pendingInput ?? ""}`}
+                theme={resolvedTheme}
+                splitPaneRatio={splitPaneRatio}
+                onSplitPaneRatioChange={handleSplitPaneRatioChange}
+                initialInput={pendingInput}
+              />
+            </Suspense>
           ) : searchQuery ? (
             <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--text-muted)]">
               No tools matched{" "}
@@ -149,6 +158,7 @@ function AppShell() {
         onThemeChange={(nextTheme) => void handleThemeChange(nextTheme)}
       />
       <LicenseNudge onManageLicense={() => setSettingsOpen(true)} />
+      <PwaUpdater />
     </div>
   );
 }

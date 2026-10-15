@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/react" />
 
 declare module "@engine" {
   export function inspect_parquet(name: string, bytes: Uint8Array): unknown;
