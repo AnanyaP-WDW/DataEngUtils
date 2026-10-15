@@ -1,7 +1,6 @@
 mod commands;
 mod dev_log;
 
-use commands::compress::{gzip_compress, gzip_decompress};
 use commands::parquet::{
     csv_to_parquet, inspect_avro, inspect_parquet, merge_csvs_to_parquet, parquet_to_csv,
     preview_csv_schema, preview_parquet_schema, validate_merge_schemas,
@@ -28,8 +27,6 @@ pub fn run() {
             csv_to_parquet,
             parquet_to_csv,
             merge_csvs_to_parquet,
-            gzip_compress,
-            gzip_decompress,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

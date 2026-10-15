@@ -1,0 +1,102 @@
+{
+  "column_stats": [
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "2",
+      "min": "1",
+      "name": "id",
+      "null_count": 0
+    },
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "Bob",
+      "min": "Alice",
+      "name": "name",
+      "null_count": 2
+    },
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "Paris",
+      "min": "Berlin",
+      "name": "city",
+      "null_count": 2
+    }
+  ],
+  "created_by": "Polars",
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "name",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "city",
+      "nullable": true
+    }
+  ],
+  "file_size_bytes": 1693,
+  "key_value_metadata": [
+    {
+      "key": "ARROW:schema",
+      "value": "//////cAAAAEAAAA8v///xQAAAAEAAEAAAAKAAsACAAKAAQA+P///wwAAAAIAAgAAAAEAAMAAACEAAAARAAAAAQAAADs////LAAAACAAAAAYAAAAARQAABAAEgAEABAAEQAIAAAADAAAAAAA/P///wQABAAEAAAAY2l0eQAAAADs////LAAAACAAAAAYAAAAARQAABAAEgAEABAAEQAIAAAADAAAAAAA/P///wQABAAEAAAAbmFtZQAAAADs////OAAAACAAAAAYAAAAAQIAABAAEgAEABAAEQAIAAAADAAAAAAA9P///0AAAAABAAAACAAJAAQACAACAAAAaWQA"
+    }
+  ],
+  "path": "merged_permissive.parquet",
+  "preview": {
+    "columns": [
+      "id",
+      "name",
+      "city"
+    ],
+    "rows": [
+      [
+        "1",
+        "\"Alice\"",
+        "null"
+      ],
+      [
+        "2",
+        "\"Bob\"",
+        "null"
+      ],
+      [
+        "3",
+        "null",
+        "\"Paris\""
+      ],
+      [
+        "4",
+        "null",
+        "\"Berlin\""
+      ]
+    ]
+  },
+  "row_count": 4,
+  "row_group_count": 2,
+  "row_groups": [
+    {
+      "compressed_size_bytes": 202,
+      "index": 0,
+      "row_count": 2,
+      "uncompressed_size_bytes": 191
+    },
+    {
+      "compressed_size_bytes": 208,
+      "index": 1,
+      "row_count": 2,
+      "uncompressed_size_bytes": 197
+    }
+  ]
+}

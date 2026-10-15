@@ -1460,4 +1460,306 @@ mod tests {
         .expect_err("empty input list must error");
         assert!(err.contains("At least one"), "got: {err}");
     }
+
+    /// Rewrite every absolute path in a serialized result to its file name so the
+    /// committed expectations are machine-independent.
+    fn normalize_paths(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, val) in map.iter_mut() {
+                    if matches!(key.as_str(), "path" | "file" | "output_path") {
+                        if let serde_json::Value::String(text) = val {
+                            if let Some(name) = std::path::Path::new(text.as_str()).file_name() {
+                                *text = name.to_string_lossy().into_owned();
+                            }
+                        }
+                    } else {
+                        normalize_paths(val);
+                    }
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    normalize_paths(item);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn write_json(path: &std::path::Path, value: &impl Serialize) {
+        let mut normalized = serde_json::to_value(value).unwrap();
+        normalize_paths(&mut normalized);
+        let pretty = serde_json::to_string_pretty(&normalized).unwrap();
+        fs::write(path, format!("{pretty}\n")).unwrap();
+    }
+
+    /// Regenerates the committed cross-engine fixtures in `e2e/fixtures/`.
+    ///
+    /// These pin what the *current* Polars/Avro backend produces. Chunk 3's
+    /// arrow-rs WASM engine must reproduce the same observable results, so this
+    /// generator only runs on demand and is deleted with this file.
+    ///
+    /// Run: `cargo test --lib generate_e2e_fixtures -- --ignored --nocapture`
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "regenerates e2e fixtures on demand"]
+    async fn generate_e2e_fixtures() {
+        let root = PathBuf::from("../e2e/fixtures");
+        let csv_dir = root.join("csv");
+        let parquet_dir = root.join("parquet");
+        let avro_dir = root.join("avro");
+        let expected_dir = root.join("expected");
+        for dir in [&csv_dir, &parquet_dir, &avro_dir, &expected_dir] {
+            fs::create_dir_all(dir).unwrap();
+        }
+
+        let path_str = |p: &std::path::Path| p.to_string_lossy().into_owned();
+
+        // --- CSV inputs -------------------------------------------------
+        fs::write(
+            csv_dir.join("people.csv"),
+            "id,name,age,city\n1,Alice,30,London\n2,Bob,25,Paris\n3,Carol,41,Berlin\n4,Dan,37,Madrid\n5,Eve,29,Rome\n",
+        )
+        .unwrap();
+
+        fs::write(
+            csv_dir.join("preamble_semicolon.csv"),
+            "Report generated: 2026-01-01\nSource: legacy-export\nRows: 5\n---\nWarning: do not edit\nEncoding: UTF-8\nDelimiter: ;\nNo;Title;Inventors;Country\n1;Widget;Alice;US\n2;Gadget;Bob;DE\n3;Sprocket;Carol;FR\n4;Bolt;Dan;ES\n5;Nut;Eve;IT\n",
+        )
+        .unwrap();
+
+        fs::write(
+            csv_dir.join("tab.tsv"),
+            "id\tname\tvalue\n1\talpha\t10\n2\tbeta\t20\n3\tgamma\t30\n",
+        )
+        .unwrap();
+
+        fs::write(
+            csv_dir.join("pipe.csv"),
+            "id|name|note\n1|alpha|first\n2|beta|second\n3|gamma|third\n",
+        )
+        .unwrap();
+
+        fs::write(csv_dir.join("merge_a.csv"), "id,name\n1,Alice\n2,Bob\n").unwrap();
+        fs::write(csv_dir.join("merge_b.csv"), "id,city\n3,Paris\n4,Berlin\n").unwrap();
+
+        // --- CSV schema expectations ------------------------------------
+        let csv_cases: [(&str, bool, usize); 6] = [
+            ("people.csv", true, 0),
+            ("preamble_semicolon.csv", true, 7),
+            ("tab.tsv", true, 0),
+            ("pipe.csv", true, 0),
+            ("merge_a.csv", true, 0),
+            ("merge_b.csv", true, 0),
+        ];
+        for (name, has_header, skip_rows) in csv_cases {
+            let schema = preview_csv_schema(
+                path_str(&csv_dir.join(name)),
+                has_header,
+                None,
+                Some(skip_rows),
+            )
+            .await
+            .unwrap();
+            let stem = std::path::Path::new(name)
+                .file_stem()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            write_json(&expected_dir.join(format!("csv_{stem}.schema.json")), &schema);
+        }
+
+        // --- CSV -> Parquet, one file per codec -------------------------
+        let people = path_str(&csv_dir.join("people.csv"));
+        let mut conversions = serde_json::Map::new();
+        for codec in ["snappy", "gzip", "zstd", "none"] {
+            let label = if codec == "none" { "uncompressed" } else { codec };
+            let out = parquet_dir.join(format!("people_{codec}.parquet"));
+            let _ = fs::remove_file(&out);
+            let result = csv_to_parquet(
+                people.clone(),
+                Some(path_str(&out)),
+                true,
+                codec.to_string(),
+                Some("comma".to_string()),
+                Some(0),
+            )
+            .await
+            .unwrap();
+            conversions.insert(
+                label.to_string(),
+                serde_json::json!({
+                    "row_count": result.row_count,
+                    "column_count": result.column_count,
+                }),
+            );
+            let inspection = inspect_parquet(path_str(&out)).await.unwrap();
+            write_json(
+                &expected_dir.join(format!("parquet_people_{label}.inspect.json")),
+                &inspection,
+            );
+        }
+        write_json(
+            &expected_dir.join("csv_to_parquet.json"),
+            &serde_json::Value::Object(conversions),
+        );
+
+        // --- Multi-row-group Parquet (3 row groups of 2 rows) -----------
+        let mut multi = df![
+            "id" => [1i64, 2, 3, 4, 5, 6],
+            "label" => ["a", "b", "c", "d", "e", "f"],
+        ]
+        .unwrap();
+        let multi_path = parquet_dir.join("multi_row_group.parquet");
+        let multi_file = fs::File::create(&multi_path).unwrap();
+        ParquetWriter::new(multi_file)
+            .with_compression(ParquetCompression::Snappy)
+            .with_row_group_size(Some(2))
+            .finish(&mut multi)
+            .unwrap();
+        let multi_inspect = inspect_parquet(path_str(&multi_path)).await.unwrap();
+        assert_eq!(multi_inspect.row_group_count, 3, "expected 3 row groups");
+        write_json(
+            &expected_dir.join("parquet_multi_row_group.inspect.json"),
+            &multi_inspect,
+        );
+
+        // --- Nested (List) Parquet: valid to read, rejected by CSV ------
+        let mut tags =
+            ListPrimitiveChunkedBuilder::<Int64Type>::new("tags".into(), 2, 6, DataType::Int64);
+        tags.append_slice(&[1i64, 2, 3]);
+        tags.append_slice(&[4i64]);
+        let tags = tags.finish().into_series();
+        let ids = Series::new("id".into(), &[1i64, 2]);
+        let mut nested = DataFrame::new(vec![ids.into(), tags.into()]).unwrap();
+        let nested_path = parquet_dir.join("nested.parquet");
+        let nested_file = fs::File::create(&nested_path).unwrap();
+        ParquetWriter::new(nested_file)
+            .with_compression(ParquetCompression::Snappy)
+            .finish(&mut nested)
+            .unwrap();
+        let nested_inspect = inspect_parquet(path_str(&nested_path)).await.unwrap();
+        write_json(
+            &expected_dir.join("parquet_nested.inspect.json"),
+            &nested_inspect,
+        );
+
+        // --- Parquet -> CSV projection ----------------------------------
+        // Streaming reads emit rows in a non-deterministic order, so the
+        // committed oracle is the full projected row *set*, sorted.
+        let projected = expected_dir.join("parquet_people_to_csv.csv");
+        let _ = fs::remove_file(&projected);
+        let projection = parquet_to_csv(
+            path_str(&parquet_dir.join("people_snappy.parquet")),
+            Some(path_str(&projected)),
+            vec!["id".to_string(), "name".to_string()],
+            None,
+            ",".to_string(),
+        )
+        .await
+        .unwrap();
+        let raw = fs::read_to_string(&projected).unwrap();
+        let mut lines = raw.lines();
+        let header = lines.next().unwrap_or_default().to_string();
+        let mut rows: Vec<&str> = lines.filter(|line| !line.is_empty()).collect();
+        rows.sort_unstable();
+        fs::write(&projected, format!("{header}\n{}\n", rows.join("\n"))).unwrap();
+        write_json(
+            &expected_dir.join("parquet_people_to_csv.meta.json"),
+            &serde_json::json!({
+                "row_count": projection.row_count,
+                "column_count": projection.column_count,
+            }),
+        );
+
+        // --- Merge: mismatched schemas (validation + permissive merge) --
+        let validation = validate_merge_schemas(
+            vec![
+                path_str(&csv_dir.join("merge_a.csv")),
+                path_str(&csv_dir.join("merge_b.csv")),
+            ],
+            true,
+            Some("comma".to_string()),
+            Some(0),
+        )
+        .await
+        .unwrap();
+        assert!(!validation.valid, "mismatched columns must be invalid");
+        write_json(
+            &expected_dir.join("merge_mismatch.validate.json"),
+            &validation,
+        );
+
+        let app = tauri::test::mock_app();
+        let merged_path = parquet_dir.join("merged_permissive.parquet");
+        let _ = fs::remove_file(&merged_path);
+        let merged = merge_csvs_to_parquet(
+            app.handle().clone(),
+            vec![
+                path_str(&csv_dir.join("merge_a.csv")),
+                path_str(&csv_dir.join("merge_b.csv")),
+            ],
+            path_str(&merged_path),
+            true,
+            "snappy".to_string(),
+            "permissive".to_string(),
+            Some("comma".to_string()),
+            Some(0),
+        )
+        .await
+        .unwrap();
+        write_json(
+            &expected_dir.join("merge_permissive.json"),
+            &serde_json::json!({
+                "row_count": merged.row_count,
+                "column_count": merged.column_count,
+            }),
+        );
+        let merged_inspect = inspect_parquet(path_str(&merged_path)).await.unwrap();
+        write_json(
+            &expected_dir.join("parquet_merged_permissive.inspect.json"),
+            &merged_inspect,
+        );
+
+        // --- Avro with a null union -------------------------------------
+        let avro_schema = apache_avro::Schema::parse_str(
+            r#"
+            {
+              "type": "record",
+              "name": "Event",
+              "fields": [
+                { "name": "id", "type": "long" },
+                { "name": "kind", "type": "string" },
+                { "name": "optional_note", "type": ["null", "string"], "default": null }
+              ]
+            }
+            "#,
+        )
+        .unwrap();
+        let avro_path = avro_dir.join("events.avro");
+        let mut avro_writer = apache_avro::Writer::new(&avro_schema, Vec::new());
+        let mut first = apache_avro::types::Record::new(&avro_schema).unwrap();
+        first.put("id", 1i64);
+        first.put("kind", "created");
+        first.put("optional_note", AvroValue::Union(0, Box::new(AvroValue::Null)));
+        avro_writer.append(first).unwrap();
+        let mut second = apache_avro::types::Record::new(&avro_schema).unwrap();
+        second.put("id", 2i64);
+        second.put("kind", "updated");
+        second.put(
+            "optional_note",
+            AvroValue::Union(1, Box::new(AvroValue::String("changed".to_string()))),
+        );
+        avro_writer.append(second).unwrap();
+        fs::write(&avro_path, avro_writer.into_inner().unwrap()).unwrap();
+
+        let avro_inspect = inspect_avro(path_str(&avro_path)).await.unwrap();
+        assert_eq!(avro_inspect.record_count, 2);
+        write_json(
+            &expected_dir.join("avro_events.inspect.json"),
+            &avro_inspect,
+        );
+
+        eprintln!("fixtures written to {}", root.display());
+    }
 }

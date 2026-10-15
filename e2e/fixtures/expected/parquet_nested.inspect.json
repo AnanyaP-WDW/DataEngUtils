@@ -1,0 +1,69 @@
+{
+  "column_stats": [
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "2",
+      "min": "1",
+      "name": "id",
+      "null_count": 0
+    },
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "4",
+      "min": "1",
+      "name": "tags",
+      "null_count": 0
+    }
+  ],
+  "created_by": "Polars",
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "list[i64]",
+      "name": "tags",
+      "nullable": true
+    }
+  ],
+  "file_size_bytes": 989,
+  "key_value_metadata": [
+    {
+      "key": "ARROW:schema",
+      "value": "/////wMBAAAEAAAA8v///xQAAAAEAAEAAAAKAAsACAAKAAQA+P///wwAAAAIAAgAAAAEAAIAAACQAAAABAAAAOz///94AAAAbAAAABgAAAABFQAAEAASAAQAEAARAAgAAAAMAAEAAAAEAAAA7P///zgAAAAgAAAAGAAAAAECAAAQABIABAAQABEACAAAAAwAAAAAAPT///9AAAAAAQAAAAgACQAEAAgABAAAAGl0ZW0AAAAA/P///wQABAAEAAAAdGFncwAAAADs////OAAAACAAAAAYAAAAAQIAABAAEgAEABAAEQAIAAAADAAAAAAA9P///0AAAAABAAAACAAJAAQACAACAAAAaWQA"
+    }
+  ],
+  "path": "nested.parquet",
+  "preview": {
+    "columns": [
+      "id",
+      "tags"
+    ],
+    "rows": [
+      [
+        "1",
+        "[1, 2, 3]"
+      ],
+      [
+        "2",
+        "[4]"
+      ]
+    ]
+  },
+  "row_count": 2,
+  "row_group_count": 1,
+  "row_groups": [
+    {
+      "compressed_size_bytes": 161,
+      "index": 0,
+      "row_count": 2,
+      "uncompressed_size_bytes": 165
+    }
+  ]
+}

@@ -825,8 +825,6 @@ version = "0.2.1"
 dependencies = [
  "anyhow",
  "apache-avro",
- "base64 0.22.1",
- "flate2",
  "polars",
  "polars-parquet",
  "serde",

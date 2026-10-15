@@ -1,0 +1,43 @@
+{
+  "fields": [
+    {
+      "dtype": "long",
+      "name": "id",
+      "nullable": false
+    },
+    {
+      "dtype": "string",
+      "name": "kind",
+      "nullable": false
+    },
+    {
+      "dtype": "null | string",
+      "name": "optional_note",
+      "nullable": true
+    }
+  ],
+  "file_size_bytes": 266,
+  "path": "events.avro",
+  "preview": {
+    "columns": [
+      "id",
+      "kind",
+      "optional_note"
+    ],
+    "rows": [
+      [
+        "1",
+        "\"created\"",
+        "null"
+      ],
+      [
+        "2",
+        "\"updated\"",
+        "\"changed\""
+      ]
+    ]
+  },
+  "record_count": 2,
+  "schema_json": "{\n  \"type\": \"record\",\n  \"name\": \"Event\",\n  \"fields\": [\n    {\n      \"name\": \"id\",\n      \"type\": \"long\"\n    },\n    {\n      \"name\": \"kind\",\n      \"type\": \"string\"\n    },\n    {\n      \"name\": \"optional_note\",\n      \"type\": [\n        \"null\",\n        \"string\"\n      ],\n      \"default\": null\n    }\n  ]\n}",
+  "user_metadata": []
+}

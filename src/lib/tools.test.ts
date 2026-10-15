@@ -35,7 +35,6 @@ const EXPECTED_PRO_IDS = [
   "test-data-generator",
   "mock-sql-data",
   "hash-generator",
-  "gzip",
   "csv-to-ddl",
   "dbt-yaml-validator",
   "json-schema-validator",
@@ -44,18 +43,18 @@ const EXPECTED_PRO_IDS = [
 ] as const;
 
 describe("tool tiers", () => {
-  it("tags all 30 tools with a tier", () => {
-    expect(TOOLS).toHaveLength(30);
+  it("tags all 29 tools with a tier", () => {
+    expect(TOOLS).toHaveLength(29);
     for (const tool of TOOLS) {
       expect(["free", "pro"]).toContain(tool.tier);
     }
   });
 
-  it("has exactly 10 free and 20 pro tools", () => {
+  it("has exactly 10 free and 19 pro tools", () => {
     const free = TOOLS.filter((tool) => tool.tier === "free");
     const pro = TOOLS.filter((tool) => tool.tier === "pro");
     expect(free).toHaveLength(10);
-    expect(pro).toHaveLength(20);
+    expect(pro).toHaveLength(19);
   });
 
   it("matches the demo free list from demo_pro_plan.md", () => {

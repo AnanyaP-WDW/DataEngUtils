@@ -1,0 +1,127 @@
+{
+  "column_stats": [
+    {
+      "compression": [
+        "Zstd"
+      ],
+      "max": "3",
+      "min": "1",
+      "name": "id",
+      "null_count": 0
+    },
+    {
+      "compression": [
+        "Zstd"
+      ],
+      "max": "Carol",
+      "min": "Alice",
+      "name": "name",
+      "null_count": 0
+    },
+    {
+      "compression": [
+        "Zstd"
+      ],
+      "max": "41",
+      "min": "25",
+      "name": "age",
+      "null_count": 0
+    },
+    {
+      "compression": [
+        "Zstd"
+      ],
+      "max": "Paris",
+      "min": "Berlin",
+      "name": "city",
+      "null_count": 0
+    }
+  ],
+  "created_by": "Polars",
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "name",
+      "nullable": true
+    },
+    {
+      "dtype": "i64",
+      "name": "age",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "city",
+      "nullable": true
+    }
+  ],
+  "file_size_bytes": 2567,
+  "key_value_metadata": [
+    {
+      "key": "ARROW:schema",
+      "value": "/////z8BAAAEAAAA8v///xQAAAAEAAEAAAAKAAsACAAKAAQA+P///wwAAAAIAAgAAAAEAAQAAADMAAAAjAAAAEQAAAAEAAAA7P///ywAAAAgAAAAGAAAAAEUAAAQABIABAAQABEACAAAAAwAAAAAAPz///8EAAQABAAAAGNpdHkAAAAA7P///zgAAAAgAAAAGAAAAAECAAAQABIABAAQABEACAAAAAwAAAAAAPT///9AAAAAAQAAAAgACQAEAAgAAwAAAGFnZQDs////LAAAACAAAAAYAAAAARQAABAAEgAEABAAEQAIAAAADAAAAAAA/P///wQABAAEAAAAbmFtZQAAAADs////OAAAACAAAAAYAAAAAQIAABAAEgAEABAAEQAIAAAADAAAAAAA9P///0AAAAABAAAACAAJAAQACAACAAAAaWQA"
+    }
+  ],
+  "path": "people_zstd.parquet",
+  "preview": {
+    "columns": [
+      "id",
+      "name",
+      "age",
+      "city"
+    ],
+    "rows": [
+      [
+        "1",
+        "\"Alice\"",
+        "30",
+        "\"London\""
+      ],
+      [
+        "2",
+        "\"Bob\"",
+        "25",
+        "\"Paris\""
+      ],
+      [
+        "3",
+        "\"Carol\"",
+        "41",
+        "\"Berlin\""
+      ],
+      [
+        "4",
+        "\"Dan\"",
+        "37",
+        "\"Madrid\""
+      ],
+      [
+        "5",
+        "\"Eve\"",
+        "29",
+        "\"Rome\""
+      ]
+    ]
+  },
+  "row_count": 5,
+  "row_group_count": 2,
+  "row_groups": [
+    {
+      "compressed_size_bytes": 411,
+      "index": 0,
+      "row_count": 3,
+      "uncompressed_size_bytes": 347
+    },
+    {
+      "compressed_size_bytes": 372,
+      "index": 1,
+      "row_count": 2,
+      "uncompressed_size_bytes": 300
+    }
+  ]
+}

@@ -55,6 +55,16 @@ Pages. 29 tools total (was 30, minus gzip).
 **Exit criteria:** gate is green. `rg -i gzip src` only matches codec options.
 Fixtures and their `expected/*.json` files are committed.
 
+**Baseline (recorded 2026-10-15, production `vite build`):**
+
+| Asset | Raw | Gzip |
+|---|---|---|
+| CSS | 30.37 kB | 6.24 kB |
+| Initial JS (single chunk) | 3,801.42 kB | **870.84 kB** |
+
+Chunk 6 targets ≤ 250 kB gzipped initial JS. The 3.8 MB chunk is the thing to
+split.
+
 ---
 
 ## Chunk 1: Platform layer (replace Tauri APIs in the UI)

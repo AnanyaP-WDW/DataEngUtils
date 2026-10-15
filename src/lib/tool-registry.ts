@@ -4,7 +4,6 @@ import { CsvToParquetTool } from "../tools/csv-to-parquet";
 import { CsvToDdlTool } from "../tools/csv-to-ddl";
 import { DataTypeInspectorTool } from "../tools/data-type-inspector";
 import { DbtYamlValidatorTool } from "../tools/dbt-yaml-validator";
-import { GzipTool } from "../tools/gzip";
 import { HashGeneratorTool } from "../tools/hash-generator";
 import { JsonSchemaValidatorTool } from "../tools/json-schema-validator";
 import { MergeCsvsToParquetTool } from "../tools/merge-csvs-to-parquet";
@@ -56,7 +55,6 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
   "test-data-generator": TestDataGeneratorTool,
   "mock-sql-data": MockSqlDataTool,
   "hash-generator": HashGeneratorTool,
-  gzip: GzipTool,
   "csv-to-ddl": CsvToDdlTool,
   "dbt-yaml-validator": DbtYamlValidatorTool,
   "json-schema-validator": JsonSchemaValidatorTool,
