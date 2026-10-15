@@ -13,6 +13,12 @@ dist-ssr
 src-tauri/target
 *.local
 
+# Rust/WASM engine build artifacts
+wasm/target/
+wasm/pkg/
+# local geckodriver binary override (machine-specific Firefox path)
+wasm/webdriver.json
+
 # Playwright artifacts
 test-results/
 playwright-report/

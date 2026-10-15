@@ -1,0 +1,64 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+  initSync,
+  csv_to_parquet,
+  inspect_avro,
+  inspect_parquet,
+  parquet_to_csv,
+} from "../wasm/pkg/dataengutils_engine.js";
+
+function fixture(path: string): Buffer {
+  return readFileSync(new URL(`../e2e/fixtures/${path}`, import.meta.url));
+}
+
+beforeAll(() => {
+  const wasm = readFileSync(
+    new URL("../wasm/pkg/dataengutils_engine_bg.wasm", import.meta.url),
+  );
+  initSync({ module: wasm });
+});
+
+describe("wasm engine integration", () => {
+  it("inspects a parquet file", () => {
+    const result = inspect_parquet(
+      "people_snappy.parquet",
+      fixture("parquet/people_snappy.parquet"),
+    );
+    expect(result.row_count).toBe(5);
+    expect(result.fields[0]).toEqual({ name: "id", dtype: "i64", nullable: true });
+    expect(result.fields[3]).toEqual({ name: "city", dtype: "str", nullable: true });
+    expect(result.preview.rows[0]).toEqual(["1", '"Alice"', "30", '"London"']);
+  });
+
+  it("converts csv to parquet and reads the bytes back", () => {
+    const output = csv_to_parquet(fixture("csv/people.csv"), true, null, 0, "gzip");
+    expect(output.rowCount).toBe(5);
+    expect(output.columnCount).toBe(4);
+    expect(output.bytes).toBeInstanceOf(Uint8Array);
+
+    const roundtrip = inspect_parquet("people.parquet", output.bytes);
+    expect(roundtrip.row_count).toBe(5);
+    expect(roundtrip.column_stats[0].compression).toEqual(["Gzip"]);
+  });
+
+  it("projects parquet to csv", () => {
+    const output = parquet_to_csv(
+      fixture("parquet/people_snappy.parquet"),
+      ["id", "name"],
+      null,
+      ",",
+    );
+    const text = new TextDecoder().decode(output.bytes);
+    expect(output.columnCount).toBe(2);
+    expect(text.split("\n")[0]).toBe("id,name");
+  });
+
+  it("inspects avro and throws typed errors", () => {
+    const result = inspect_avro("events.avro", fixture("avro/events.avro"));
+    expect(result.record_count).toBe(2);
+    expect(result.fields[2].dtype).toBe("null | string");
+
+    expect(() => inspect_avro("broken.avro", new Uint8Array([1, 2, 3]))).toThrow();
+  });
+});
