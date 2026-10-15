@@ -1,4 +1,4 @@
-import { LazyStore } from "@tauri-apps/plugin-store";
+import { LazyStore } from "./storage";
 import { importJWK, jwtVerify, type JWTPayload } from "jose";
 import {
   LICENSE_PUBLIC_JWK,

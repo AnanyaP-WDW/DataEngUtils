@@ -1,4 +1,4 @@
-import { LazyStore } from "@tauri-apps/plugin-store";
+import { LazyStore } from "./storage";
 
 const store = new LazyStore("history.json");
 const MAX_ENTRIES = 10;

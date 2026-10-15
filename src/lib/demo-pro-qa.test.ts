@@ -53,7 +53,7 @@ const EXPECTED_PRO_TOOL_IDS = [
 
 const memory: Record<string, unknown> = {};
 
-vi.mock("@tauri-apps/plugin-store", () => ({
+vi.mock("./storage", () => ({
   LazyStore: vi.fn(function MockLazyStore() {
     return {
       get: vi.fn(async (key: string) => memory[key]),

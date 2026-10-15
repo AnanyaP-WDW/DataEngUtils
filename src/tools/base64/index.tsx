@@ -42,10 +42,10 @@ export function Base64Tool(props: ToolComponentProps) {
       footer={
         <FileDropZone
           label="Drop file for Base64"
-          onPathsSelected={(paths) => {
+          onFilesSelected={(files) => {
             void (async () => {
-              if (!paths[0]) return;
-              const fileResult = await convertBase64File(paths[0], mode);
+              if (!files[0]) return;
+              const fileResult = await convertBase64File(files[0], mode);
               if (fileResult.error) {
                 setFileError(fileResult.error.message);
                 setFileOutput("");

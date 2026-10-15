@@ -279,3 +279,14 @@ describe("promptSavePath", () => {
     expect(result).toBe("/Users/me/Documents/export.csv");
   });
 });
+
+describe("invoke wrapper error handling", () => {
+  beforeEach(() => {
+    invokeMock.mockReset();
+  });
+
+  it("propagates backend rejections to the caller", async () => {
+    invokeMock.mockRejectedValue("boom");
+    await expect(inspectParquet("/tmp/x.parquet")).rejects.toBe("boom");
+  });
+});

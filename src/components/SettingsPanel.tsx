@@ -3,7 +3,6 @@ import { PRICING_URL } from "../lib/license/constants";
 import { DEV_LICENSE_RESET_CLICKS } from "../lib/dev-reset";
 import { useLicense } from "../lib/license-context";
 import type { ThemeMode } from "../lib/settings";
-import { open } from "@tauri-apps/plugin-shell";
 
 interface SettingsPanelProps {
   open: boolean;
@@ -163,13 +162,14 @@ export function SettingsPanel({
                 {error && (
                   <p className="mt-2 text-sm text-[var(--danger)]">{error}</p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => void open(PRICING_URL)}
-                  className="mt-3 text-sm text-[var(--accent)] hover:underline"
+                <a
+                  href={PRICING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block text-sm text-[var(--accent)] hover:underline"
                 >
                   Purchase a License →
-                </button>
+                </a>
               </>
             )}
           </section>

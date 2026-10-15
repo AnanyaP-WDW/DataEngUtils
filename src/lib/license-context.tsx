@@ -84,9 +84,8 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
   const copyOutput = useCallback(
     async (text: string) => {
       if (!text) return;
-      const { writeText } = await import("@tauri-apps/plugin-clipboard-manager");
       const result = await copyOutputWithLicense(text);
-      await writeText(result.copiedText);
+      await navigator.clipboard.writeText(result.copiedText);
       setState(result.state);
       if (result.showNudge) {
         openLicenseModal("nudge");

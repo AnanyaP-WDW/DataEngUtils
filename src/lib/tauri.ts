@@ -1,6 +1,27 @@
+import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { devLog, invokeWithDevLog } from "./dev-log";
+import { devLog, devLogError, formatInvokeError } from "./dev-log";
+
+/**
+ * Wraps `invoke()` with dev-only start / success / failure logging.
+ * Failures are re-thrown so callers can still handle them.
+ */
+async function invokeWithDevLog<T>(
+  command: string,
+  args: Record<string, unknown>,
+  scope: string,
+): Promise<T> {
+  devLog(scope, `→ ${command}`, args);
+  try {
+    const result = await invoke<T>(command, args);
+    devLog(scope, `✓ ${command}`);
+    return result;
+  } catch (err) {
+    devLogError(scope, `✗ ${command}`, formatInvokeError(err, `${command} failed`));
+    throw err;
+  }
+}
 
 export interface FieldInfo {
   name: string;

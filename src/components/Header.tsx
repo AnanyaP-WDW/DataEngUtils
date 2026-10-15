@@ -20,7 +20,7 @@ export function Header({
     theme === "system" ? "System" : theme === "dark" ? "Light" : "Dark";
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-4 pl-20 backdrop-blur-xl">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-4 backdrop-blur-xl">
       <div className="flex items-center justify-start gap-2 select-none">
         <AppLogo className="size-[18px] shrink-0 drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.12)] dark:drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.35)]" />
         <h1 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
