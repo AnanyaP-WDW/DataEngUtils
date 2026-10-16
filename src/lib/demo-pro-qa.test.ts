@@ -27,15 +27,17 @@ const EXPECTED_FREE_TOOL_IDS = [
   "base64",
   "url-encode",
   "parquet-inspector",
+  "connection-string-parser",
+  "uuid-generator",
+  "text-diff",
+  "jsonl-inspector",
+  "hash-generator",
+  "data-type-inspector",
 ] as const;
 
 const EXPECTED_PRO_TOOL_IDS = [
   "json-to-ddl",
   "json-to-insert",
-  "connection-string-parser",
-  "uuid-generator",
-  "text-diff",
-  "jsonl-inspector",
   "avro-file-inspector",
   "csv-to-parquet",
   "parquet-to-csv",
@@ -43,11 +45,9 @@ const EXPECTED_PRO_TOOL_IDS = [
   "avro-schema-validator",
   "test-data-generator",
   "mock-sql-data",
-  "hash-generator",
   "csv-to-ddl",
   "dbt-yaml-validator",
   "json-schema-validator",
-  "data-type-inspector",
   "sql-query-explainer",
 ] as const;
 
@@ -123,7 +123,7 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("demo mode without a license", () => {
-    it("keeps exactly 10 free tools usable and 19 pro tools locked", () => {
+    it("keeps exactly 16 free tools usable and 13 pro tools locked", () => {
       expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
       expect(unlockedToolIds(false).sort()).toEqual(
         [...EXPECTED_FREE_TOOL_IDS].sort(),
@@ -140,8 +140,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(getToolTier("merge-csvs-to-parquet")).toBe("pro");
     });
 
-    it("shows 19 sidebar lock affordances for pro tools", () => {
-      expect(lockedToolIds(false)).toHaveLength(19);
+    it("shows 13 sidebar lock affordances for pro tools", () => {
+      expect(lockedToolIds(false)).toHaveLength(13);
     });
 
     it("still applies demo trial signals on free tools", () => {
@@ -168,8 +168,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(reset.licenseEmail).toBeNull();
       expect(reset.licenseType).toBeNull();
       expect(persisted).toEqual(reset);
-      expect(lockedToolIds(false)).toHaveLength(19);
-      expect(unlockedToolIds(false)).toHaveLength(10);
+      expect(lockedToolIds(false)).toHaveLength(13);
+      expect(unlockedToolIds(false)).toHaveLength(16);
     });
   });
 });

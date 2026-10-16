@@ -18,15 +18,17 @@ const EXPECTED_FREE_IDS = [
   "base64",
   "url-encode",
   "parquet-inspector",
+  "connection-string-parser",
+  "uuid-generator",
+  "text-diff",
+  "jsonl-inspector",
+  "hash-generator",
+  "data-type-inspector",
 ] as const;
 
 const EXPECTED_PRO_IDS = [
   "json-to-ddl",
   "json-to-insert",
-  "connection-string-parser",
-  "uuid-generator",
-  "text-diff",
-  "jsonl-inspector",
   "avro-file-inspector",
   "csv-to-parquet",
   "parquet-to-csv",
@@ -34,11 +36,9 @@ const EXPECTED_PRO_IDS = [
   "avro-schema-validator",
   "test-data-generator",
   "mock-sql-data",
-  "hash-generator",
   "csv-to-ddl",
   "dbt-yaml-validator",
   "json-schema-validator",
-  "data-type-inspector",
   "sql-query-explainer",
 ] as const;
 
@@ -50,11 +50,11 @@ describe("tool tiers", () => {
     }
   });
 
-  it("has exactly 10 free and 19 pro tools", () => {
+  it("has exactly 16 free and 13 pro tools", () => {
     const free = TOOLS.filter((tool) => tool.tier === "free");
     const pro = TOOLS.filter((tool) => tool.tier === "pro");
-    expect(free).toHaveLength(10);
-    expect(pro).toHaveLength(19);
+    expect(free).toHaveLength(16);
+    expect(pro).toHaveLength(13);
   });
 
   it("matches the demo free list from demo_pro_plan.md", () => {

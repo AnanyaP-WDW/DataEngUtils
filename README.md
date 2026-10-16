@@ -70,8 +70,9 @@ browser_plan.md   The current plan (browser conversion, chunks 0–8)
 
 ## Tools
 
-29 tools across format, convert, inspect, generate, and encode categories. Ten
-are free; the rest unlock with an offline licence key. See `demo_pro_plan.md`.
+29 tools across format, convert, inspect, generate, and encode categories.
+Sixteen are free; the other 13 unlock with an offline licence key. See
+`demo_pro_plan.md`.
 
 ## Deployment
 
