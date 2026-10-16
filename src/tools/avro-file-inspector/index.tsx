@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
@@ -84,7 +85,7 @@ export function AvroFileInspectorTool(_props: ToolComponentProps) {
         guardInteract={requireUnlock}
       />
 
-      {busy && <p className="text-sm text-[var(--text-muted)]">Inspecting file...</p>}
+      {busy && <Busy label="Inspecting file..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {inspection && (

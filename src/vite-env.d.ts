@@ -51,6 +51,8 @@ declare module "@engine" {
     b: Uint8Array,
     mode: string,
   ): unknown;
+  export function profile_parquet(bytes: Uint8Array, sampleCap: number): unknown;
+  export function repair_parquet(bytes: Uint8Array, policy: string): unknown;
 
   const init: (input?: {
     module_or_path: string | URL | Request | Response | BufferSource | WebAssembly.Module;

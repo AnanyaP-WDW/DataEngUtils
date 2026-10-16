@@ -160,6 +160,13 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ["parquet", "schema", "evolution", "compatibility", "diff", "migration"],
   },
   {
+    id: "parquet-data-profiler",
+    name: "Parquet Data Profiler",
+    category: "inspect",
+    tier: "pro",
+    keywords: ["parquet", "profile", "statistics", "distribution", "nulls", "distinct"],
+  },
+  {
     id: "avro-file-inspector",
     name: "Avro File Inspector",
     category: "inspect",
@@ -193,6 +200,13 @@ export const TOOLS: ToolDefinition[] = [
     category: "convert",
     tier: "free",
     keywords: ["parquet", "json", "export", "debug", "api"],
+  },
+  {
+    id: "parquet-file-repair",
+    name: "Parquet File Repair",
+    category: "convert",
+    tier: "pro",
+    keywords: ["parquet", "repair", "corrupt", "recover", "salvage", "damaged"],
   },
   {
     id: "avro-schema-validator",

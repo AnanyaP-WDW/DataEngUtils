@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CopyButton } from "../../components/CopyButton";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
 import {
@@ -88,7 +89,7 @@ export function ParquetToJsonTool(_props: ToolComponentProps) {
         </select>
       </label>
 
-      {busy && <p className="text-sm text-[var(--text-muted)]">Converting...</p>}
+      {busy && <Busy label="Converting..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {output && (

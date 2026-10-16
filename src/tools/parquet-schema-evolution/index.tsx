@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
 import {
@@ -131,7 +132,7 @@ export function ParquetSchemaEvolutionTool(_props: ToolComponentProps) {
           Add a second file to compare (old, then new).
         </p>
       )}
-      {busy && <p className="text-sm text-[var(--text-muted)]">Comparing...</p>}
+      {busy && <Busy label="Comparing..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {diff && (

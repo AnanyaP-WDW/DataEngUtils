@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { FilterBuilder } from "../../components/FilterBuilder";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
@@ -139,6 +140,7 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
         </button>
       </div>
 
+      {busy && <Busy label="Analyzing filter..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {result && (

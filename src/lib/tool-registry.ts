@@ -53,6 +53,10 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
     () => import("../tools/parquet-schema-evolution"),
     "ParquetSchemaEvolutionTool",
   ),
+  "parquet-data-profiler": lazyTool(
+    () => import("../tools/parquet-data-profiler"),
+    "ParquetDataProfilerTool",
+  ),
   "avro-file-inspector": lazyTool(
     () => import("../tools/avro-file-inspector"),
     "AvroFileInspectorTool",
@@ -66,6 +70,10 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
   "parquet-to-json": lazyTool(
     () => import("../tools/parquet-to-json"),
     "ParquetToJsonTool",
+  ),
+  "parquet-file-repair": lazyTool(
+    () => import("../tools/parquet-file-repair"),
+    "ParquetFileRepairTool",
   ),
   "avro-schema-validator": lazyTool(
     () => import("../tools/avro-schema-validator"),

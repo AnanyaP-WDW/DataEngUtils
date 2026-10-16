@@ -21,7 +21,7 @@ so reading and writing files happens entirely in the user's browser.
 | Metric | Value |
 |---|---|
 | Raw `.wasm` | 10.9 MB |
-| **gzipped** | **2.92 MB** (budget ≤ 4 MB) |
+| **gzipped** | **2.93 MB** (budget ≤ 4 MB) |
 
 The budget was raised from 3 MB to 4 MB when the query/analytics family (Phase 1
 onward) added `arrow-ord` / `arrow-arith`; the wasm is loaded lazily and precached
@@ -47,6 +47,10 @@ generated wasm-bindgen glue module — no `env`, no WASI.
   `arrow-json`.
 - `src/schema.rs` — Parquet schema evolution: added/removed/retyped/nullable
   columns and a backward/forward/none compatibility verdict.
+- `src/profile.rs` — column profiling: null %, distinct (capped), min/max,
+  mean/std, histogram, top-K; deterministic sampling via `sample_cap`.
+- `src/repair.rs` — row-group-granularity salvage of a partially-corrupt Parquet
+  file (skip bad groups or stop at the first error); footer must be intact.
 - `src/lib.rs` — the thin `#[wasm_bindgen]` edge (`Uint8Array` in,
   `Uint8Array`/object out, `{ code, message }` errors).
 

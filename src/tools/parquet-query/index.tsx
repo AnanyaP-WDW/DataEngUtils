@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { FilterBuilder } from "../../components/FilterBuilder";
+import { ResultsTable } from "../../components/ResultsTable";
 import { SchemaTable } from "../../components/SchemaTable";
+import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
 import {
@@ -44,6 +46,15 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const cancelled = useRef(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cancelled.current = true;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     setFields([]);
@@ -100,9 +111,13 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
     }
     setBusy(true);
     setError(null);
+    cancelled.current = false;
     try {
-      setResult(await queryParquet(files[0].file, currentQuery()));
+      const next = await queryParquet(files[0].file, currentQuery());
+      if (cancelled.current) return;
+      setResult(next);
     } catch (queryError) {
+      if (cancelled.current) return;
       setError(engineErrorMessage(queryError, "Query failed"));
       setResult(null);
     } finally {
@@ -192,6 +207,7 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
         </>
       )}
 
+      {busy && <Busy label="Running query..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {result && (
@@ -221,33 +237,7 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
           {result.rows.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)]">No rows match the filter.</p>
           ) : (
-            <div
-              tabIndex={0}
-              className="min-h-0 flex-1 overflow-auto rounded-lg border border-[var(--border)]"
-            >
-              <table className="min-w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 bg-[var(--bg-elevated)] text-[var(--text-muted)]">
-                  <tr>
-                    {result.columns.map((column) => (
-                      <th key={column} className="border-b border-[var(--border)] px-3 py-2 font-semibold">
-                        {column}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.rows.map((row, rowIndex) => (
-                    <tr key={rowIndex} className="border-t border-[var(--border)]">
-                      {row.map((cell, cellIndex) => (
-                        <td key={cellIndex} className="max-w-80 truncate px-3 py-2 font-mono">
-                          {cell}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ResultsTable columns={result.columns} rows={result.rows} />
           )}
         </div>
       )}
