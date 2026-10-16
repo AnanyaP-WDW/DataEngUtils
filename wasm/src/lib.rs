@@ -11,6 +11,7 @@ pub mod format;
 pub mod json;
 pub mod merge;
 pub mod parquet;
+pub mod profile;
 pub mod query;
 pub mod schema;
 pub mod types;
@@ -20,7 +21,9 @@ pub use types::*;
 use wasm_bindgen::prelude::*;
 
 fn to_js<T: serde::Serialize>(value: &T) -> Result<JsValue, JsValue> {
-    serde_wasm_bindgen::to_value(value).map_err(js_error)
+    // `None` -> `null` (not `undefined`) so the TypeScript `| null` types hold.
+    let serializer = serde_wasm_bindgen::Serializer::new().serialize_missing_as_null(true);
+    value.serialize(&serializer).map_err(js_error)
 }
 
 fn js_error(error: impl std::fmt::Display) -> JsValue {
@@ -227,4 +230,9 @@ pub fn parquet_to_json(bytes: &[u8], mode: &str) -> JsResult<JsValue> {
 #[wasm_bindgen]
 pub fn compare_parquet_schemas(a: &[u8], b: &[u8], mode: &str) -> JsResult<JsValue> {
     to_js(&schema::compare_parquet_schemas(a, b, mode).map_err(throw)?)
+}
+
+#[wasm_bindgen]
+pub fn profile_parquet(bytes: &[u8], sample_cap: usize) -> JsResult<JsValue> {
+    to_js(&profile::profile_parquet(bytes, sample_cap).map_err(throw)?)
 }

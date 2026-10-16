@@ -127,7 +127,7 @@ fn format_list(values: arrow_array::ArrayRef) -> String {
 }
 
 /// Days-since-epoch to `YYYY-MM-DD` (Howard Hinnant's civil algorithm).
-fn date32_label(days: i32) -> String {
+pub(crate) fn date32_label(days: i32) -> String {
     let z = days as i64 + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let doe = (z - era * 146_097) as u64;

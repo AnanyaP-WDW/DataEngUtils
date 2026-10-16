@@ -160,6 +160,13 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ["parquet", "schema", "evolution", "compatibility", "diff", "migration"],
   },
   {
+    id: "parquet-data-profiler",
+    name: "Parquet Data Profiler",
+    category: "inspect",
+    tier: "pro",
+    keywords: ["parquet", "profile", "statistics", "distribution", "nulls", "distinct"],
+  },
+  {
     id: "avro-file-inspector",
     name: "Avro File Inspector",
     category: "inspect",

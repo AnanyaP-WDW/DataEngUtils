@@ -104,3 +104,14 @@ test("schema evolution reports added columns and compatibility", async ({ page }
     ]);
   await expect(page.getByText(/type str → i64/)).toBeVisible();
 });
+
+test("data profiler reports per-column statistics", async ({ page }) => {
+  await openTool(page, "Parquet Data Profiler");
+  await page.locator(fileInput).setInputFiles(fixture("parquet/profile.parquet"));
+
+  await expect(page.getByText(/100 rows/)).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Distribution" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^id / })).toContainText("49.50");
+  await expect(page.getByRole("row", { name: /^note / })).toContainText("10 (10.0%)");
+  await expect(page.getByRole("row", { name: /^category / })).toContainText("a (34)");
+});

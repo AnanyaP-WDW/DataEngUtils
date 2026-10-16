@@ -175,6 +175,41 @@ export interface SchemaDiff {
   reasons: string[];
 }
 
+export interface ValueCount {
+  value: string;
+  count: number;
+}
+
+export interface Histogram {
+  min: number;
+  max: number;
+  bins: number[];
+}
+
+export interface ColumnProfile {
+  name: string;
+  dtype: string;
+  count: number;
+  null_count: number;
+  null_percent: number;
+  distinct: number | null;
+  distinct_capped: boolean;
+  min: string | null;
+  max: string | null;
+  mean: number | null;
+  stddev: number | null;
+  histogram: Histogram | null;
+  top_values: ValueCount[] | null;
+  supported: boolean;
+}
+
+export interface ProfileResult {
+  columns: ColumnProfile[];
+  total_rows: number;
+  sampled_rows: number;
+  sampled: boolean;
+}
+
 export interface EngineError {
   code: string;
   message: string;
@@ -404,4 +439,9 @@ export async function compareParquetSchemas(
     aBytes.buffer,
     bBytes.buffer,
   ]);
+}
+
+export async function profileParquet(file: File, sampleCap = 0): Promise<ProfileResult> {
+  const bytes = await readFileBytes(file);
+  return call("profileParquet", { bytes, sampleCap }, [bytes.buffer]);
 }
