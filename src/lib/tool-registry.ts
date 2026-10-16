@@ -41,6 +41,10 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
     () => import("../tools/parquet-inspector"),
     "ParquetInspectorTool",
   ),
+  "parquet-row-group-pruner": lazyTool(
+    () => import("../tools/parquet-row-group-pruner"),
+    "ParquetRowGroupPrunerTool",
+  ),
   "avro-file-inspector": lazyTool(
     () => import("../tools/avro-file-inspector"),
     "AvroFileInspectorTool",
@@ -50,6 +54,10 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
   "merge-csvs-to-parquet": lazyTool(
     () => import("../tools/merge-csvs-to-parquet"),
     "MergeCsvsToParquetTool",
+  ),
+  "parquet-to-json": lazyTool(
+    () => import("../tools/parquet-to-json"),
+    "ParquetToJsonTool",
   ),
   "avro-schema-validator": lazyTool(
     () => import("../tools/avro-schema-validator"),

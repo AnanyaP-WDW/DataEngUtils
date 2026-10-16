@@ -139,6 +139,13 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ["parquet", "schema", "row group", "metadata", "polars"],
   },
   {
+    id: "parquet-row-group-pruner",
+    name: "Parquet Row Group Pruner",
+    category: "inspect",
+    tier: "free",
+    keywords: ["parquet", "row group", "predicate", "pruning", "pushdown", "statistics"],
+  },
+  {
     id: "avro-file-inspector",
     name: "Avro File Inspector",
     category: "inspect",
@@ -165,6 +172,13 @@ export const TOOLS: ToolDefinition[] = [
     category: "convert",
     tier: "pro",
     keywords: ["merge", "csv", "parquet", "partition"],
+  },
+  {
+    id: "parquet-to-json",
+    name: "Parquet → JSON",
+    category: "convert",
+    tier: "free",
+    keywords: ["parquet", "json", "export", "debug", "api"],
   },
   {
     id: "avro-schema-validator",

@@ -6,6 +6,7 @@ import {
   inspect_avro,
   inspect_parquet,
   parquet_to_csv,
+  parquet_to_json,
   prune_row_groups,
   query_parquet,
 } from "../wasm/pkg/dataengutils_engine.js";
@@ -86,5 +87,12 @@ describe("wasm engine integration", () => {
     );
     expect(prune.pruned).toBe(2);
     expect(prune.scanned).toBe(1);
+  });
+
+  it("exports parquet to json", () => {
+    const output = parquet_to_json(fixture("parquet/people_snappy.parquet"), "rows");
+    const rows = JSON.parse(new TextDecoder().decode(output.bytes));
+    expect(rows).toHaveLength(5);
+    expect(rows[0].name).toBe("Alice");
   });
 });

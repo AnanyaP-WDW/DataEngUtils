@@ -95,6 +95,61 @@ export type ParquetCompression = "snappy" | "gzip" | "zstd" | "none";
 export type SchemaMode = "strict" | "permissive";
 export type CsvDelimiter = "comma" | "tab" | "pipe" | "semicolon";
 export type CsvReadDelimiter = "auto" | CsvDelimiter;
+export type JsonMode = "schema" | "schema_preview" | "rows";
+
+export type Op = "eq" | "ne" | "lt" | "le" | "gt" | "ge";
+
+export type Literal =
+  | { kind: "int"; value: number }
+  | { kind: "float"; value: number }
+  | { kind: "str"; value: string }
+  | { kind: "bool"; value: boolean }
+  | { kind: "null" };
+
+export type Filter =
+  | { type: "and"; filters: Filter[] }
+  | { type: "or"; filters: Filter[] }
+  | { type: "not"; filter: Filter }
+  | { type: "cmp"; column: string; op: Op; value: Literal }
+  | { type: "in"; column: string; values: Literal[] }
+  | { type: "is_null"; column: string; negated: boolean };
+
+export interface Query {
+  select: string[];
+  filter: Filter | null;
+  offset: number | null;
+  limit: number | null;
+}
+
+export interface QueryResult {
+  columns: string[];
+  rows: string[][];
+  matched_rows: number;
+  returned_rows: number;
+  total_rows: number;
+}
+
+export interface FilterColumnStat {
+  name: string;
+  min: string | null;
+  max: string | null;
+  null_count: number | null;
+}
+
+export interface RowGroupPrune {
+  index: number;
+  row_count: number;
+  can_match: boolean;
+  reason: string;
+  columns: FilterColumnStat[];
+}
+
+export interface PruneResult {
+  row_groups: RowGroupPrune[];
+  pruned: number;
+  scanned: number;
+  has_statistics: boolean;
+}
 
 export interface EngineError {
   code: string;
@@ -289,4 +344,28 @@ export async function mergeCsvsToParquet(
     buffers.map((buffer) => buffer.buffer),
     onProgress,
   );
+}
+
+export async function queryParquet(file: File, query: Query): Promise<QueryResult> {
+  const bytes = await readFileBytes(file);
+  return call("queryParquet", { name: file.name, bytes, query }, [bytes.buffer]);
+}
+
+export async function exportQuery(
+  file: File,
+  query: Query,
+  format: "csv" | "parquet",
+): Promise<ConversionResult> {
+  const bytes = await readFileBytes(file);
+  return call("exportQuery", { bytes, query, format }, [bytes.buffer]);
+}
+
+export async function pruneRowGroups(file: File, filter: Filter): Promise<PruneResult> {
+  const bytes = await readFileBytes(file);
+  return call("pruneRowGroups", { bytes, filter }, [bytes.buffer]);
+}
+
+export async function parquetToJson(file: File, mode: JsonMode): Promise<ConversionResult> {
+  const bytes = await readFileBytes(file);
+  return call("parquetToJson", { bytes, mode }, [bytes.buffer]);
 }

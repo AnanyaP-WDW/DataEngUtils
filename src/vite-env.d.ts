@@ -42,6 +42,10 @@ declare module "@engine" {
     compression: string,
     onProgress?: (done: number, total: number, bytesRead: number, current: string) => void,
   ): unknown;
+  export function query_parquet(name: string, bytes: Uint8Array, queryJson: string): unknown;
+  export function export_query(bytes: Uint8Array, queryJson: string, format: string): unknown;
+  export function prune_row_groups(bytes: Uint8Array, filterJson: string): unknown;
+  export function parquet_to_json(bytes: Uint8Array, mode: string): unknown;
 
   const init: (input?: {
     module_or_path: string | URL | Request | Response | BufferSource | WebAssembly.Module;

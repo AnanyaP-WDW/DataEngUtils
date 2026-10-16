@@ -26,7 +26,7 @@ pub(crate) fn reader_builder(bytes: &[u8]) -> EngineResult<ParquetRecordBatchRea
         .map_err(|error| err("parquet-open", error))
 }
 
-fn fields_from_schema(schema: &Schema) -> Vec<FieldInfo> {
+pub(crate) fn fields_from_schema(schema: &Schema) -> Vec<FieldInfo> {
     schema
         .fields()
         .iter()

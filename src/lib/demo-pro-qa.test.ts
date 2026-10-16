@@ -33,6 +33,8 @@ const EXPECTED_FREE_TOOL_IDS = [
   "jsonl-inspector",
   "hash-generator",
   "data-type-inspector",
+  "parquet-row-group-pruner",
+  "parquet-to-json",
 ] as const;
 
 const EXPECTED_PRO_TOOL_IDS = [
@@ -91,8 +93,8 @@ describe("MDP_5 demo/pro QA", () => {
 
   describe("inventory completeness", () => {
     it("registers a component for every tool definition", () => {
-      expect(TOOLS).toHaveLength(29);
-      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(29);
+      expect(TOOLS).toHaveLength(31);
+      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(31);
       for (const tool of TOOLS) {
         expect(TOOL_COMPONENTS[tool.id]).toBeDefined();
       }
@@ -100,14 +102,14 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("pro mode with a valid test license", () => {
-    it("activates offline and unlocks all 29 tools", async () => {
+    it("activates offline and unlocks all 31 tools", async () => {
       const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
       const activated = await activateLicense(key);
 
       expect(activated.licensed).toBe(true);
       expect(activated.licenseEmail).toBe("qa@dataengutils.com");
       expect((await getLicenseState()).licensed).toBe(true);
-      expect(unlockedToolIds(true)).toHaveLength(29);
+      expect(unlockedToolIds(true)).toHaveLength(31);
       expect(lockedToolIds(true)).toEqual([]);
     });
 
@@ -123,7 +125,7 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("demo mode without a license", () => {
-    it("keeps exactly 16 free tools usable and 13 pro tools locked", () => {
+    it("keeps exactly 18 free tools usable and 13 pro tools locked", () => {
       expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
       expect(unlockedToolIds(false).sort()).toEqual(
         [...EXPECTED_FREE_TOOL_IDS].sort(),
@@ -169,7 +171,7 @@ describe("MDP_5 demo/pro QA", () => {
       expect(reset.licenseType).toBeNull();
       expect(persisted).toEqual(reset);
       expect(lockedToolIds(false)).toHaveLength(13);
-      expect(unlockedToolIds(false)).toHaveLength(16);
+      expect(unlockedToolIds(false)).toHaveLength(18);
     });
   });
 });

@@ -24,6 +24,8 @@ const EXPECTED_FREE_IDS = [
   "jsonl-inspector",
   "hash-generator",
   "data-type-inspector",
+  "parquet-row-group-pruner",
+  "parquet-to-json",
 ] as const;
 
 const EXPECTED_PRO_IDS = [
@@ -43,17 +45,17 @@ const EXPECTED_PRO_IDS = [
 ] as const;
 
 describe("tool tiers", () => {
-  it("tags all 29 tools with a tier", () => {
-    expect(TOOLS).toHaveLength(29);
+  it("tags all 31 tools with a tier", () => {
+    expect(TOOLS).toHaveLength(31);
     for (const tool of TOOLS) {
       expect(["free", "pro"]).toContain(tool.tier);
     }
   });
 
-  it("has exactly 16 free and 13 pro tools", () => {
+  it("has exactly 18 free and 13 pro tools", () => {
     const free = TOOLS.filter((tool) => tool.tier === "free");
     const pro = TOOLS.filter((tool) => tool.tier === "pro");
-    expect(free).toHaveLength(16);
+    expect(free).toHaveLength(18);
     expect(pro).toHaveLength(13);
   });
 
