@@ -354,7 +354,7 @@ export async function queryParquet(file: File, query: Query): Promise<QueryResul
 export async function exportQuery(
   file: File,
   query: Query,
-  format: "csv" | "parquet",
+  format: "csv" | "parquet" | "json",
 ): Promise<ConversionResult> {
   const bytes = await readFileBytes(file);
   return call("exportQuery", { bytes, query, format }, [bytes.buffer]);

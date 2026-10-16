@@ -42,21 +42,22 @@ const EXPECTED_PRO_IDS = [
   "dbt-yaml-validator",
   "json-schema-validator",
   "sql-query-explainer",
+  "parquet-query",
 ] as const;
 
 describe("tool tiers", () => {
-  it("tags all 31 tools with a tier", () => {
-    expect(TOOLS).toHaveLength(31);
+  it("tags all 32 tools with a tier", () => {
+    expect(TOOLS).toHaveLength(32);
     for (const tool of TOOLS) {
       expect(["free", "pro"]).toContain(tool.tier);
     }
   });
 
-  it("has exactly 18 free and 13 pro tools", () => {
+  it("has exactly 18 free and 14 pro tools", () => {
     const free = TOOLS.filter((tool) => tool.tier === "free");
     const pro = TOOLS.filter((tool) => tool.tier === "pro");
     expect(free).toHaveLength(18);
-    expect(pro).toHaveLength(13);
+    expect(pro).toHaveLength(14);
   });
 
   it("matches the demo free list from demo_pro_plan.md", () => {

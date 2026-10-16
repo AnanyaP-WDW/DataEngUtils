@@ -41,3 +41,38 @@ test("parquet → json exports schema, preview, and all rows", async ({ page }) 
   expect(parsed).toHaveLength(5);
   expect(parsed[0]).toEqual({ id: 1, name: "Alice", age: 30, city: "London" });
 });
+
+test("parquet query filters, projects, and exports", async ({ page }) => {
+  await openTool(page, "Parquet Query");
+  await page.locator(fileInput).setInputFiles(fixture("parquet/people_snappy.parquet"));
+
+  // Projection: keep only id and name.
+  await page.locator("tr", { hasText: "age" }).getByRole("checkbox").uncheck();
+  await page.locator("tr", { hasText: "city" }).getByRole("checkbox").uncheck();
+
+  // Filter age > 30.
+  await page.getByLabel("Column 1").selectOption("age");
+  await page.getByLabel("Operator 1").selectOption("gt");
+  await page.getByLabel("Value 1").fill("30");
+  await page.getByRole("button", { name: "Run query" }).click();
+
+  await expect(page.getByText(/2 matched of 5 total/)).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "id", exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "age", exact: true })).toBeHidden();
+
+  const [csv] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  expect(csv.suggestedFilename()).toBe("people_snappy.csv");
+  expect(readFileSync((await csv.path())!, "utf8")).toBe("id,name\n3,Carol\n4,Dan\n");
+
+  const [json] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export JSON" }).click(),
+  ]);
+  expect(JSON.parse(readFileSync((await json.path())!, "utf8"))).toEqual([
+    { id: 3, name: "Carol" },
+    { id: 4, name: "Dan" },
+  ]);
+});

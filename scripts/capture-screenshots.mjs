@@ -29,6 +29,7 @@ const TOOLS = [
   "JSONL Inspector",
   "Parquet Inspector",
   "Parquet Row Group Pruner",
+  "Parquet Query",
   "Avro File Inspector",
   "CSV → Parquet",
   "Parquet → CSV",

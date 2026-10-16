@@ -51,6 +51,7 @@ const EXPECTED_PRO_TOOL_IDS = [
   "dbt-yaml-validator",
   "json-schema-validator",
   "sql-query-explainer",
+  "parquet-query",
 ] as const;
 
 const memory: Record<string, unknown> = {};
@@ -93,8 +94,8 @@ describe("MDP_5 demo/pro QA", () => {
 
   describe("inventory completeness", () => {
     it("registers a component for every tool definition", () => {
-      expect(TOOLS).toHaveLength(31);
-      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(31);
+      expect(TOOLS).toHaveLength(32);
+      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(32);
       for (const tool of TOOLS) {
         expect(TOOL_COMPONENTS[tool.id]).toBeDefined();
       }
@@ -102,14 +103,14 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("pro mode with a valid test license", () => {
-    it("activates offline and unlocks all 31 tools", async () => {
+    it("activates offline and unlocks all 32 tools", async () => {
       const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
       const activated = await activateLicense(key);
 
       expect(activated.licensed).toBe(true);
       expect(activated.licenseEmail).toBe("qa@dataengutils.com");
       expect((await getLicenseState()).licensed).toBe(true);
-      expect(unlockedToolIds(true)).toHaveLength(31);
+      expect(unlockedToolIds(true)).toHaveLength(32);
       expect(lockedToolIds(true)).toEqual([]);
     });
 
@@ -125,7 +126,7 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("demo mode without a license", () => {
-    it("keeps exactly 18 free tools usable and 13 pro tools locked", () => {
+    it("keeps exactly 18 free tools usable and 14 pro tools locked", () => {
       expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
       expect(unlockedToolIds(false).sort()).toEqual(
         [...EXPECTED_FREE_TOOL_IDS].sort(),
@@ -142,8 +143,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(getToolTier("merge-csvs-to-parquet")).toBe("pro");
     });
 
-    it("shows 13 sidebar lock affordances for pro tools", () => {
-      expect(lockedToolIds(false)).toHaveLength(13);
+    it("shows 14 sidebar lock affordances for pro tools", () => {
+      expect(lockedToolIds(false)).toHaveLength(14);
     });
 
     it("still applies demo trial signals on free tools", () => {
@@ -170,7 +171,7 @@ describe("MDP_5 demo/pro QA", () => {
       expect(reset.licenseEmail).toBeNull();
       expect(reset.licenseType).toBeNull();
       expect(persisted).toEqual(reset);
-      expect(lockedToolIds(false)).toHaveLength(13);
+      expect(lockedToolIds(false)).toHaveLength(14);
       expect(unlockedToolIds(false)).toHaveLength(18);
     });
   });

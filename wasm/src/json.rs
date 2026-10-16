@@ -77,7 +77,7 @@ fn concat_or_empty(schema: &SchemaRef, batches: Vec<RecordBatch>) -> EngineResul
     concat_batches(schema, &batches).map_err(|error| err("json-concat", error))
 }
 
-fn json_bytes(batches: &[RecordBatch]) -> EngineResult<Vec<u8>> {
+pub(crate) fn json_bytes(batches: &[RecordBatch]) -> EngineResult<Vec<u8>> {
     let mut buffer = Vec::new();
     {
         let mut writer = arrow_json::ArrayWriter::new(&mut buffer);

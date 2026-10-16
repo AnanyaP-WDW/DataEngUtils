@@ -146,6 +146,13 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ["parquet", "row group", "predicate", "pruning", "pushdown", "statistics"],
   },
   {
+    id: "parquet-query",
+    name: "Parquet Query",
+    category: "inspect",
+    tier: "pro",
+    keywords: ["parquet", "query", "filter", "select", "sql", "where", "export"],
+  },
+  {
     id: "avro-file-inspector",
     name: "Avro File Inspector",
     category: "inspect",

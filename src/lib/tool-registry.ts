@@ -45,6 +45,10 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
     () => import("../tools/parquet-row-group-pruner"),
     "ParquetRowGroupPrunerTool",
   ),
+  "parquet-query": lazyTool(
+    () => import("../tools/parquet-query"),
+    "ParquetQueryTool",
+  ),
   "avro-file-inspector": lazyTool(
     () => import("../tools/avro-file-inspector"),
     "AvroFileInspectorTool",
