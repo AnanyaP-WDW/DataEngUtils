@@ -21,7 +21,7 @@ use crate::types::{
 
 pub const PREVIEW_ROWS: usize = 50;
 
-fn reader_builder(bytes: &[u8]) -> EngineResult<ParquetRecordBatchReaderBuilder<Bytes>> {
+pub(crate) fn reader_builder(bytes: &[u8]) -> EngineResult<ParquetRecordBatchReaderBuilder<Bytes>> {
     ParquetRecordBatchReaderBuilder::try_new(Bytes::copy_from_slice(bytes))
         .map_err(|error| err("parquet-open", error))
 }
@@ -233,7 +233,7 @@ pub fn parquet_to_csv(
     })
 }
 
-fn project(
+pub(crate) fn project(
     schema: &SchemaRef,
     batches: Vec<RecordBatch>,
     select: &[String],

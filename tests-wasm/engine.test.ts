@@ -6,6 +6,8 @@ import {
   inspect_avro,
   inspect_parquet,
   parquet_to_csv,
+  prune_row_groups,
+  query_parquet,
 } from "../wasm/pkg/dataengutils_engine.js";
 
 function fixture(path: string): Buffer {
@@ -60,5 +62,29 @@ describe("wasm engine integration", () => {
     expect(result.fields[2].dtype).toBe("null | string");
 
     expect(() => inspect_avro("broken.avro", new Uint8Array([1, 2, 3]))).toThrow();
+  });
+
+  it("queries and prunes row groups", () => {
+    const result = query_parquet(
+      "people_snappy.parquet",
+      fixture("parquet/people_snappy.parquet"),
+      JSON.stringify({
+        filter: { type: "cmp", column: "age", op: "gt", value: { kind: "int", value: 30 } },
+      }),
+    );
+    expect(result.matched_rows).toBe(2);
+    expect(result.rows[0][0]).toBe("3");
+
+    const prune = prune_row_groups(
+      fixture("parquet/multi_row_group.parquet"),
+      JSON.stringify({
+        type: "cmp",
+        column: "id",
+        op: "gt",
+        value: { kind: "int", value: 4 },
+      }),
+    );
+    expect(prune.pruned).toBe(2);
+    expect(prune.scanned).toBe(1);
   });
 });
