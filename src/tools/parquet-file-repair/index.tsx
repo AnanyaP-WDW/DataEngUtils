@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
 import {
@@ -89,6 +90,7 @@ export function ParquetFileRepairTool(_props: ToolComponentProps) {
         </button>
       </div>
 
+      {busy && <Busy label="Repairing..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {result && (

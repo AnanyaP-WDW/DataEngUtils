@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
 import {
@@ -127,7 +128,7 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
         label="Drop Parquet or browse"
       />
 
-      {busy && <p className="text-sm text-[var(--text-muted)]">Inspecting file...</p>}
+      {busy && <Busy label="Inspecting file..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {inspection && (

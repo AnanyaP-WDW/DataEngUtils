@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
 import {
@@ -117,7 +118,7 @@ export function ParquetDataProfilerTool(_props: ToolComponentProps) {
         </select>
       </label>
 
-      {busy && <p className="text-sm text-[var(--text-muted)]">Profiling...</p>}
+      {busy && <Busy label="Profiling..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {result && (
