@@ -30,6 +30,7 @@ const TOOLS = [
   "Parquet Inspector",
   "Parquet Row Group Pruner",
   "Parquet Query",
+  "Parquet Schema Evolution",
   "Avro File Inspector",
   "CSV → Parquet",
   "Parquet → CSV",

@@ -45,6 +45,8 @@ generated wasm-bindgen glue module — no `env`, no WASI.
   offset/limit, export, and statistics-based row-group pruning.
 - `src/json.rs` — Parquet → JSON export (schema / schema + preview / rows) via
   `arrow-json`.
+- `src/schema.rs` — Parquet schema evolution: added/removed/retyped/nullable
+  columns and a backward/forward/none compatibility verdict.
 - `src/lib.rs` — the thin `#[wasm_bindgen]` edge (`Uint8Array` in,
   `Uint8Array`/object out, `{ code, message }` errors).
 

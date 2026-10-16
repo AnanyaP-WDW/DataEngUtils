@@ -4,6 +4,7 @@
  * the wasm-bindgen callback.
  */
 import init, {
+  compare_parquet_schemas,
   csv_schema,
   csv_to_parquet,
   export_query,
@@ -177,6 +178,10 @@ function run(id: number, op: string, payload: Record<string, unknown>): unknown 
     case "parquetToJson": {
       const { bytes, mode } = payload as { bytes: Uint8Array; mode: string };
       return normalizeConversion(parquet_to_json(bytes, mode));
+    }
+    case "compareSchemas": {
+      const { a, b, mode } = payload as { a: Uint8Array; b: Uint8Array; mode: string };
+      return compare_parquet_schemas(a, b, mode);
     }
     default:
       throw { code: "engine-op", message: `Unknown operation: ${op}` };

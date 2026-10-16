@@ -12,6 +12,7 @@ pub mod json;
 pub mod merge;
 pub mod parquet;
 pub mod query;
+pub mod schema;
 pub mod types;
 
 pub use types::*;
@@ -221,4 +222,9 @@ pub fn prune_row_groups(bytes: &[u8], filter_json: &str) -> JsResult<JsValue> {
 #[wasm_bindgen]
 pub fn parquet_to_json(bytes: &[u8], mode: &str) -> JsResult<JsValue> {
     conversion_to_js(json::parquet_to_json(bytes, mode).map_err(throw)?)
+}
+
+#[wasm_bindgen]
+pub fn compare_parquet_schemas(a: &[u8], b: &[u8], mode: &str) -> JsResult<JsValue> {
+    to_js(&schema::compare_parquet_schemas(a, b, mode).map_err(throw)?)
 }

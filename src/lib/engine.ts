@@ -151,6 +151,30 @@ export interface PruneResult {
   has_statistics: boolean;
 }
 
+export type SchemaEvolutionMode = "backward" | "forward" | "none";
+
+export interface FieldChange {
+  name: string;
+  from: string;
+  to: string;
+}
+
+export interface NullableChange {
+  name: string;
+  from: boolean;
+  to: boolean;
+}
+
+export interface SchemaDiff {
+  mode: string;
+  added: FieldInfo[];
+  removed: FieldInfo[];
+  retyped: FieldChange[];
+  nullable_changed: NullableChange[];
+  compatible: boolean;
+  reasons: string[];
+}
+
 export interface EngineError {
   code: string;
   message: string;
@@ -368,4 +392,16 @@ export async function pruneRowGroups(file: File, filter: Filter): Promise<PruneR
 export async function parquetToJson(file: File, mode: JsonMode): Promise<ConversionResult> {
   const bytes = await readFileBytes(file);
   return call("parquetToJson", { bytes, mode }, [bytes.buffer]);
+}
+
+export async function compareParquetSchemas(
+  a: File,
+  b: File,
+  mode: SchemaEvolutionMode,
+): Promise<SchemaDiff> {
+  const [aBytes, bBytes] = await Promise.all([readFileBytes(a), readFileBytes(b)]);
+  return call("compareSchemas", { a: aBytes, b: bBytes, mode }, [
+    aBytes.buffer,
+    bBytes.buffer,
+  ]);
 }

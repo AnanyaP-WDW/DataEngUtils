@@ -76,3 +76,31 @@ test("parquet query filters, projects, and exports", async ({ page }) => {
     { id: 4, name: "Dan" },
   ]);
 });
+
+test("schema evolution reports added columns and compatibility", async ({ page }) => {
+  await openTool(page, "Parquet Schema Evolution");
+  await page
+    .locator(fileInput)
+    .setInputFiles([
+      fixture("parquet/schema_a.parquet"),
+      fixture("parquet/schema_b.parquet"),
+    ]);
+
+  // a -> b adds `email`: backward compatible, forward breaking.
+  await expect(page.getByText("Compatible", { exact: true })).toBeVisible();
+  await expect(page.getByText("Added columns (1)")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "email", exact: true })).toBeVisible();
+
+  await page.getByLabel("Compatibility mode").selectOption("forward");
+  await expect(page.getByText("Breaking change", { exact: true })).toBeVisible();
+
+  // a -> c retypes `name` str -> i64 (re-open to reset the file list).
+  await openTool(page, "Parquet Schema Evolution");
+  await page
+    .locator(fileInput)
+    .setInputFiles([
+      fixture("parquet/schema_a.parquet"),
+      fixture("parquet/schema_c.parquet"),
+    ]);
+  await expect(page.getByText(/type str → i64/)).toBeVisible();
+});

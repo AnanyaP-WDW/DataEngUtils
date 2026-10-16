@@ -49,6 +49,10 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<ToolComponentProps>> 
     () => import("../tools/parquet-query"),
     "ParquetQueryTool",
   ),
+  "parquet-schema-evolution": lazyTool(
+    () => import("../tools/parquet-schema-evolution"),
+    "ParquetSchemaEvolutionTool",
+  ),
   "avro-file-inspector": lazyTool(
     () => import("../tools/avro-file-inspector"),
     "AvroFileInspectorTool",

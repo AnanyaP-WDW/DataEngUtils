@@ -46,6 +46,11 @@ declare module "@engine" {
   export function export_query(bytes: Uint8Array, queryJson: string, format: string): unknown;
   export function prune_row_groups(bytes: Uint8Array, filterJson: string): unknown;
   export function parquet_to_json(bytes: Uint8Array, mode: string): unknown;
+  export function compare_parquet_schemas(
+    a: Uint8Array,
+    b: Uint8Array,
+    mode: string,
+  ): unknown;
 
   const init: (input?: {
     module_or_path: string | URL | Request | Response | BufferSource | WebAssembly.Module;
