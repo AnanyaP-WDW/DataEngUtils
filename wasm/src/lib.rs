@@ -10,6 +10,7 @@ pub mod csv;
 pub mod format;
 pub mod merge;
 pub mod parquet;
+pub mod query;
 pub mod types;
 
 pub use types::*;
@@ -190,4 +191,28 @@ pub fn merge_csvs(
         merge::merge_csvs(&names, &refs, mode, &options, &compression, &mut progress)
             .map_err(throw)?,
     )
+}
+
+fn parse_query(query_json: &str) -> JsResult<query::Query> {
+    serde_json::from_str(query_json)
+        .map_err(|error| JsValue::from_str(&format!("Invalid query: {error}")))
+}
+
+#[wasm_bindgen]
+pub fn query_parquet(name: &str, bytes: &[u8], query_json: &str) -> JsResult<JsValue> {
+    let query = parse_query(query_json)?;
+    to_js(&query::query_preview(name, bytes, &query).map_err(throw)?)
+}
+
+#[wasm_bindgen]
+pub fn export_query(bytes: &[u8], query_json: &str, format: &str) -> JsResult<JsValue> {
+    let query = parse_query(query_json)?;
+    conversion_to_js(query::export_query(bytes, &query, format).map_err(throw)?)
+}
+
+#[wasm_bindgen]
+pub fn prune_row_groups(bytes: &[u8], filter_json: &str) -> JsResult<JsValue> {
+    let filter: query::Filter = serde_json::from_str(filter_json)
+        .map_err(|error| JsValue::from_str(&format!("Invalid filter: {error}")))?;
+    to_js(&query::prune_row_groups(bytes, &filter).map_err(throw)?)
 }

@@ -20,8 +20,12 @@ so reading and writing files happens entirely in the user's browser.
 
 | Metric | Value |
 |---|---|
-| Raw `.wasm` | 11.3 MB |
-| **gzipped** | **2.84 MB** (budget ≤ 3 MB) |
+| Raw `.wasm` | 10.9 MB |
+| **gzipped** | **2.88 MB** (budget ≤ 4 MB) |
+
+The budget was raised from 3 MB to 4 MB when the query/analytics family (Phase 1
+onward) added `arrow-ord` / `arrow-arith`; the wasm is loaded lazily and precached
+by the PWA, so +1 MB is an acceptable ceiling.
 
 `wasm-tools print pkg/*.wasm | grep '(import '` lists 20 imports, all from the
 generated wasm-bindgen glue module — no `env`, no WASI.
@@ -37,6 +41,8 @@ generated wasm-bindgen glue module — no `env`, no WASI.
 - `src/parquet.rs` — inspect, schema, `parquet_to_csv`, `csv_to_parquet`.
 - `src/avro.rs` — Avro container inspection.
 - `src/merge.rs` — merge schema validation and strict/permissive CSV merging.
+- `src/query.rs` — query IR (`Query`/`Filter`), predicate evaluation, projection,
+  offset/limit, export, and statistics-based row-group pruning.
 - `src/lib.rs` — the thin `#[wasm_bindgen]` edge (`Uint8Array` in,
   `Uint8Array`/object out, `{ code, message }` errors).
 
@@ -56,7 +62,7 @@ compiles C**, so a wasm-capable clang is required (see building).
 # .cargo/config.toml points CC at Homebrew LLVM; override with
 # CC_wasm32_unknown_unknown if your clang lives elsewhere.
 
-cargo test                                   # host oracle vs e2e/fixtures (12 tests)
+cargo test                                   # host oracle + query tests vs e2e/fixtures
 cargo clippy --all-targets -- -D warnings
 wasm-pack build --release --target web       # -> pkg/
 wasm-pack test --headless --chrome           # browser boundary tests

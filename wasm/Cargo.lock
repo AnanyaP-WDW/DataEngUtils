@@ -86,6 +86,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "arrow-arith"
+version = "60.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2303ebedb1071f4f72d71171e383859a9a285c94d99e4892685a96fca9890720"
+dependencies = [
+ "arrow-array",
+ "arrow-buffer",
+ "arrow-data",
+ "arrow-schema",
+ "chrono",
+ "num-traits",
+]
+
+[[package]]
 name = "arrow-array"
 version = "60.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -506,9 +520,11 @@ name = "dataengutils-engine"
 version = "0.1.0"
 dependencies = [
  "apache-avro",
+ "arrow-arith",
  "arrow-array",
  "arrow-cast",
  "arrow-csv",
+ "arrow-ord",
  "arrow-schema",
  "arrow-select",
  "bytes",

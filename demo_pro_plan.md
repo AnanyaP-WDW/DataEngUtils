@@ -31,7 +31,7 @@ Any non-valid state is treated as **Demo**: missing, invalid, expired, revoked, 
 
 Each tool definition carries `tier: "free" | "pro"`. This field is the only place that decides gating.
 
-### Free in Demo (10)
+### Free in Demo (16)
 
 | # | Tool | id | Category |
 |---|---|---|---|
@@ -45,23 +45,39 @@ Each tool definition carries `tier: "free" | "pro"`. This field is the only plac
 | 8 | Base64 Encode / Decode | `base64` | encode |
 | 9 | URL Encode / Decode | `url-encode` | encode |
 | 10 | Parquet Inspector (viewer) | `parquet-inspector` | inspect |
+| 11 | Connection String Parser | `connection-string-parser` | inspect |
+| 12 | UUID Generator | `uuid-generator` | generate |
+| 13 | Text Diff Checker | `text-diff` | inspect |
+| 14 | JSONL Inspector | `jsonl-inspector` | inspect |
+| 15 | Hash Generator | `hash-generator` | generate |
+| 16 | Data Type Inspector | `data-type-inspector` | inspect |
 
-### Locked in Demo / Pro-only (10)
+### Locked in Demo / Pro-only (13)
 
 | # | Tool | id | Category |
 |---|---|---|---|
 | 1 | JSON → CREATE TABLE | `json-to-ddl` | convert |
 | 2 | JSON → SQL INSERT | `json-to-insert` | convert |
-| 3 | Connection String Parser | `connection-string-parser` | inspect |
-| 4 | UUID Generator | `uuid-generator` | generate |
-| 5 | Text Diff Checker | `text-diff` | inspect |
-| 6 | JSONL Inspector | `jsonl-inspector` | inspect |
-| 7 | Avro File Inspector | `avro-file-inspector` | inspect |
-| 8 | CSV → Parquet | `csv-to-parquet` | convert |
-| 9 | Parquet → CSV | `parquet-to-csv` | convert |
-| 10 | Merge CSVs → Parquet | `merge-csvs-to-parquet` | convert |
+| 3 | Avro File Inspector | `avro-file-inspector` | inspect |
+| 4 | CSV → Parquet | `csv-to-parquet` | convert |
+| 5 | Parquet → CSV | `parquet-to-csv` | convert |
+| 6 | Merge CSVs → Parquet | `merge-csvs-to-parquet` | convert |
+| 7 | Avro Schema Validator | `avro-schema-validator` | inspect |
+| 8 | Test Data Generator | `test-data-generator` | generate |
+| 9 | Mock SQL Data | `mock-sql-data` | generate |
+| 10 | CSV → CREATE TABLE | `csv-to-ddl` | convert |
+| 11 | dbt YAML Validator | `dbt-yaml-validator` | format |
+| 12 | JSON Schema Validator | `json-schema-validator` | format |
+| 13 | SQL Query Explainer | `sql-query-explainer` | inspect |
 
-**Parquet rule:** only the **Parquet Inspector/viewer** is free. All Parquet **conversion** tools are Pro-only.
+**Principle:** view/parse/transform single snippets are **free** (acquisition + SEO);
+tools that produce a real data artifact — Parquet/Avro conversions, DDL/INSERT
+generation, mock/test data — are **paid**. Everything else (validators, the SQL
+explainer) stays paid as a professional-workflow tool.
+
+**Parquet rule:** only the **Parquet Inspector/viewer** is free; every Parquet
+**conversion** tool is Pro-only. The free inspector is the hook — inspect a real
+file, then pay to act on it.
 
 > Future tools default to `pro` unless explicitly added to the free list, so the demo set stays curated as the inventory grows.
 
@@ -147,8 +163,8 @@ Do not advance until every exit condition of the current milestone is checked.
 ### MDP_1: Tier Metadata & Locking Logic
 **Scope:** `src/lib/tools.ts` (+ small helper, unit tests).
 **Exit Conditions:**
-- [x] `ToolDefinition` has a `tier: "free" | "pro"` field; all 20 tools are tagged per Section 2.
-- [x] Exactly 10 tools are `free`; `parquet-inspector` is free; all 3 Parquet conversion tools are `pro`.
+- [x] `ToolDefinition` has a `tier: "free" | "pro"` field; all 29 tools are tagged per Section 2.
+- [x] Exactly 16 tools are `free`; `parquet-inspector` is free; all 3 Parquet conversion tools are `pro`.
 - [x] `isToolLocked(toolId, licensed)` returns correct values (unit-tested: free→never locked, pro→locked only when unlicensed).
 - [x] `npm run typecheck`, `npm run lint`, and `npm test` pass.
 
@@ -182,8 +198,8 @@ Do not advance until every exit condition of the current milestone is checked.
 ### MDP_5: Pro Verification & QA
 **Scope:** manual + automated checks.
 **Exit Conditions:**
-- [x] With a valid test license: all 20 tools usable, zero locks, zero modals, zero watermark.
-- [x] Without a license: exactly the 10 free tools usable; 10 locked tools gated as specified.
+- [x] With a valid test license: all 29 tools usable, zero locks, zero modals, zero watermark.
+- [x] Without a license: exactly the 16 free tools usable; 13 locked tools gated as specified.
 - [x] Dev reset (existing QA shortcut) returns the app to Demo for re-testing.
 - [x] Full `npm test` suite green.
 

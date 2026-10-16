@@ -64,6 +64,21 @@ test("locks a Pro tool and opens the licence modal", async ({ page }) => {
   await expect(dialog).toContainText("demo version");
 });
 
+test("free tools work without a licence, pro tools still lock", async ({ page }) => {
+  // Newly free tools: no modal, fully usable.
+  for (const tool of ["UUID Generator", "Hash Generator", "Text Diff Checker"]) {
+    await openTool(page, tool);
+    await expect(
+      page.getByRole("heading", { level: 2, name: tool }),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+
+  // Still paywalled: the Parquet conversion opens the modal.
+  await openTool(page, "CSV → Parquet");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test("activates with a signed key and survives a reload", async ({ page }) => {
   await openTool(page, "JSON → CREATE TABLE");
   await expect(page.getByRole("dialog")).toBeVisible();

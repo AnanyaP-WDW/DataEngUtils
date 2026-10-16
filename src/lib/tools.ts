@@ -79,7 +79,7 @@ export const TOOLS: ToolDefinition[] = [
     id: "connection-string-parser",
     name: "Connection String Parser",
     category: "inspect",
-    tier: "pro",
+    tier: "free",
     keywords: ["postgres", "mysql", "snowflake", "redis", "kafka"],
   },
   {
@@ -100,7 +100,7 @@ export const TOOLS: ToolDefinition[] = [
     id: "uuid-generator",
     name: "UUID Generator",
     category: "generate",
-    tier: "pro",
+    tier: "free",
     keywords: ["uuid", "v4", "v7", "guid"],
   },
   {
@@ -121,14 +121,14 @@ export const TOOLS: ToolDefinition[] = [
     id: "text-diff",
     name: "Text Diff Checker",
     category: "inspect",
-    tier: "pro",
+    tier: "free",
     keywords: ["diff", "compare", "text"],
   },
   {
     id: "jsonl-inspector",
     name: "JSONL Inspector",
     category: "inspect",
-    tier: "pro",
+    tier: "free",
     keywords: ["jsonl", "ndjson", "lines"],
   },
   {
@@ -191,7 +191,7 @@ export const TOOLS: ToolDefinition[] = [
     id: "hash-generator",
     name: "Hash Generator",
     category: "generate",
-    tier: "pro",
+    tier: "free",
     keywords: ["hash", "md5", "sha256", "sha512", "digest"],
   },
   {
@@ -219,7 +219,7 @@ export const TOOLS: ToolDefinition[] = [
     id: "data-type-inspector",
     name: "Data Type Inspector",
     category: "inspect",
-    tier: "pro",
+    tier: "free",
     keywords: ["detect", "type", "uuid", "ip", "base64", "hex", "jwt"],
   },
   {
