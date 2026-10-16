@@ -4,13 +4,18 @@
  * the wasm-bindgen callback.
  */
 import init, {
+  compare_parquet_schemas,
   csv_schema,
   csv_to_parquet,
+  export_query,
   inspect_avro,
   inspect_parquet,
   merge_csvs,
   parquet_schema,
   parquet_to_csv,
+  parquet_to_json,
+  prune_row_groups,
+  query_parquet,
   validate_merge_schemas,
 } from "@engine";
 import wasmUrl from "../../wasm/pkg/dataengutils_engine_bg.wasm?url";
@@ -149,6 +154,34 @@ function run(id: number, op: string, payload: Record<string, unknown>): unknown 
           onProgress,
         ),
       );
+    }
+    case "queryParquet": {
+      const { name, bytes, query } = payload as {
+        name: string;
+        bytes: Uint8Array;
+        query: unknown;
+      };
+      return query_parquet(name, bytes, JSON.stringify(query));
+    }
+    case "exportQuery": {
+      const { bytes, query, format } = payload as {
+        bytes: Uint8Array;
+        query: unknown;
+        format: string;
+      };
+      return normalizeConversion(export_query(bytes, JSON.stringify(query), format));
+    }
+    case "pruneRowGroups": {
+      const { bytes, filter } = payload as { bytes: Uint8Array; filter: unknown };
+      return prune_row_groups(bytes, JSON.stringify(filter));
+    }
+    case "parquetToJson": {
+      const { bytes, mode } = payload as { bytes: Uint8Array; mode: string };
+      return normalizeConversion(parquet_to_json(bytes, mode));
+    }
+    case "compareSchemas": {
+      const { a, b, mode } = payload as { a: Uint8Array; b: Uint8Array; mode: string };
+      return compare_parquet_schemas(a, b, mode);
     }
     default:
       throw { code: "engine-op", message: `Unknown operation: ${op}` };

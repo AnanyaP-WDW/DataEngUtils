@@ -5,8 +5,8 @@
 use wasm_bindgen_test::*;
 
 use dataengutils_engine::{
-    csv_to_parquet, export_query, inspect_avro, inspect_parquet, parquet_to_csv, prune_row_groups,
-    query_parquet,
+    compare_parquet_schemas, csv_to_parquet, export_query, inspect_avro, inspect_parquet,
+    parquet_to_csv, parquet_to_json, prune_row_groups, query_parquet,
 };
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -16,6 +16,8 @@ const EVENTS_AVRO: &[u8] = include_bytes!("../../e2e/fixtures/avro/events.avro")
 const PEOPLE_CSV: &[u8] = include_bytes!("../../e2e/fixtures/csv/people.csv");
 const MULTI_ROW_GROUP: &[u8] =
     include_bytes!("../../e2e/fixtures/parquet/multi_row_group.parquet");
+const SCHEMA_A: &[u8] = include_bytes!("../../e2e/fixtures/parquet/schema_a.parquet");
+const SCHEMA_B: &[u8] = include_bytes!("../../e2e/fixtures/parquet/schema_b.parquet");
 
 fn as_json(value: wasm_bindgen::JsValue) -> serde_json::Value {
     serde_wasm_bindgen::from_value(value).expect("value deserializes")
@@ -86,4 +88,24 @@ fn queries_and_prunes_over_the_boundary() {
     let output = export_query(PEOPLE_SNAPPY, export, "csv").unwrap();
     let bytes: Vec<u8> = js_sys::Uint8Array::new(&field(&output, "bytes")).to_vec();
     assert_eq!(String::from_utf8(bytes).unwrap(), "name\nCarol\nDan\n");
+}
+
+#[wasm_bindgen_test]
+fn parquet_to_json_over_the_boundary() {
+    let output = parquet_to_json(PEOPLE_SNAPPY, "rows").unwrap();
+    let bytes: Vec<u8> = js_sys::Uint8Array::new(&field(&output, "bytes")).to_vec();
+    let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(value.as_array().unwrap().len(), 5);
+    assert_eq!(value[0]["name"], "Alice");
+    assert_eq!(field(&output, "rowCount").as_f64(), Some(5.0));
+}
+
+#[wasm_bindgen_test]
+fn compares_parquet_schemas_over_the_boundary() {
+    let diff = as_json(compare_parquet_schemas(SCHEMA_A, SCHEMA_B, "backward").unwrap());
+    assert_eq!(diff["compatible"], true);
+    assert_eq!(diff["added"][0]["name"], "email");
+
+    let forward = as_json(compare_parquet_schemas(SCHEMA_A, SCHEMA_B, "forward").unwrap());
+    assert_eq!(forward["compatible"], false);
 }

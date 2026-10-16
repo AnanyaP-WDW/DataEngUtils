@@ -329,6 +329,7 @@ pub fn export_query(bytes: &[u8], query: &Query, format: &str) -> EngineResult<C
     let output = match format {
         "csv" => write_csv(&result)?,
         "parquet" => write_arrow_batches(result.schema(), std::slice::from_ref(&result), "snappy")?,
+        "json" => crate::json::json_bytes(std::slice::from_ref(&result))?,
         other => {
             return Err(EngineError::new(
                 "query-format",

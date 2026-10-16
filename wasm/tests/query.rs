@@ -169,6 +169,23 @@ fn exports_csv_with_filter_and_projection() {
 }
 
 #[test]
+fn exports_query_json() {
+    let output = export_query(
+        &bytes("parquet/people_snappy.parquet"),
+        &Query {
+            select: vec!["name".into()],
+            filter: Some(cmp("age", Op::Gt, Literal::Int(30))),
+            offset: None,
+            limit: None,
+        },
+        "json",
+    )
+    .unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&output.bytes).unwrap();
+    assert_eq!(value, serde_json::json!([{ "name": "Carol" }, { "name": "Dan" }]));
+}
+
+#[test]
 fn prunes_row_groups_by_range() {
     let result = prune_row_groups(
         &bytes("parquet/multi_row_group.parquet"),
