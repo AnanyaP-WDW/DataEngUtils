@@ -210,6 +210,18 @@ export interface ProfileResult {
   sampled: boolean;
 }
 
+export type RepairPolicy = "skip" | "stop";
+
+export interface RepairResult {
+  bytes: Uint8Array | null;
+  policy: string;
+  groupsTotal: number;
+  groupsRead: number;
+  groupsFailed: number;
+  rowsRecovered: number;
+  rowsLost: number;
+}
+
 export interface EngineError {
   code: string;
   message: string;
@@ -444,4 +456,9 @@ export async function compareParquetSchemas(
 export async function profileParquet(file: File, sampleCap = 0): Promise<ProfileResult> {
   const bytes = await readFileBytes(file);
   return call("profileParquet", { bytes, sampleCap }, [bytes.buffer]);
+}
+
+export async function repairParquet(file: File, policy: RepairPolicy): Promise<RepairResult> {
+  const bytes = await readFileBytes(file);
+  return call("repairParquet", { bytes, policy }, [bytes.buffer]);
 }

@@ -7,6 +7,7 @@ use wasm_bindgen_test::*;
 use dataengutils_engine::{
     compare_parquet_schemas, csv_to_parquet, export_query, inspect_avro, inspect_parquet,
     parquet_to_csv, parquet_to_json, profile_parquet, prune_row_groups, query_parquet,
+    repair_parquet,
 };
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -19,6 +20,7 @@ const MULTI_ROW_GROUP: &[u8] =
 const SCHEMA_A: &[u8] = include_bytes!("../../e2e/fixtures/parquet/schema_a.parquet");
 const SCHEMA_B: &[u8] = include_bytes!("../../e2e/fixtures/parquet/schema_b.parquet");
 const PROFILE: &[u8] = include_bytes!("../../e2e/fixtures/parquet/profile.parquet");
+const DAMAGED: &[u8] = include_bytes!("../../e2e/fixtures/parquet/damaged.parquet");
 
 fn as_json(value: wasm_bindgen::JsValue) -> serde_json::Value {
     serde_wasm_bindgen::from_value(value).expect("value deserializes")
@@ -119,4 +121,19 @@ fn profiles_over_the_boundary() {
     let id = columns.iter().find(|column| column["name"] == "id").unwrap();
     assert_eq!(id["distinct"], 100);
     assert_eq!(id["min"], "0");
+}
+
+#[wasm_bindgen_test]
+fn repairs_over_the_boundary() {
+    let result = repair_parquet(DAMAGED, "skip").unwrap();
+    assert_eq!(field(&result, "groupsTotal").as_f64(), Some(3.0));
+    assert!(field(&result, "groupsRead").as_f64().unwrap() >= 1.0);
+    assert!(field(&result, "groupsFailed").as_f64().unwrap() >= 1.0);
+
+    let bytes: Vec<u8> = js_sys::Uint8Array::new(&field(&result, "bytes")).to_vec();
+    let inspection = as_json(inspect_parquet("repaired.parquet", &bytes).unwrap());
+    assert_eq!(
+        inspection["row_count"].as_f64().unwrap(),
+        field(&result, "rowsRecovered").as_f64().unwrap()
+    );
 }

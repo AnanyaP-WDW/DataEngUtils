@@ -115,3 +115,24 @@ test("data profiler reports per-column statistics", async ({ page }) => {
   await expect(page.getByRole("row", { name: /^note / })).toContainText("10 (10.0%)");
   await expect(page.getByRole("row", { name: /^category / })).toContainText("a (34)");
 });
+
+test("file repair recovers readable row groups", async ({ page }) => {
+  await openTool(page, "Parquet File Repair");
+  await page.locator(fileInput).setInputFiles(fixture("parquet/damaged.parquet"));
+  await page.getByRole("button", { name: "Repair", exact: true }).click();
+
+  await expect(page.getByText(/of 3 row groups/)).toBeVisible();
+  await expect(page.getByText(/failed/)).toBeVisible();
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download repaired .parquet" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("damaged-repaired.parquet");
+
+  // The repaired output is a valid Parquet file.
+  const repaired = await download.path();
+  await openTool(page, "Parquet Inspector");
+  await page.locator(fileInput).setInputFiles(repaired!);
+  await expect(page.getByRole("cell", { name: "id", exact: true }).first()).toBeVisible();
+});

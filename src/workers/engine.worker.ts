@@ -17,6 +17,7 @@ import init, {
   profile_parquet,
   prune_row_groups,
   query_parquet,
+  repair_parquet,
   validate_merge_schemas,
 } from "@engine";
 import wasmUrl from "../../wasm/pkg/dataengutils_engine_bg.wasm?url";
@@ -187,6 +188,10 @@ function run(id: number, op: string, payload: Record<string, unknown>): unknown 
     case "profileParquet": {
       const { bytes, sampleCap } = payload as { bytes: Uint8Array; sampleCap: number };
       return profile_parquet(bytes, sampleCap);
+    }
+    case "repairParquet": {
+      const { bytes, policy } = payload as { bytes: Uint8Array; policy: string };
+      return repair_parquet(bytes, policy);
     }
     default:
       throw { code: "engine-op", message: `Unknown operation: ${op}` };

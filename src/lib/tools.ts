@@ -202,6 +202,13 @@ export const TOOLS: ToolDefinition[] = [
     keywords: ["parquet", "json", "export", "debug", "api"],
   },
   {
+    id: "parquet-file-repair",
+    name: "Parquet File Repair",
+    category: "convert",
+    tier: "pro",
+    keywords: ["parquet", "repair", "corrupt", "recover", "salvage", "damaged"],
+  },
+  {
     id: "avro-schema-validator",
     name: "Avro Schema Validator",
     category: "inspect",

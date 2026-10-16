@@ -49,6 +49,8 @@ generated wasm-bindgen glue module — no `env`, no WASI.
   columns and a backward/forward/none compatibility verdict.
 - `src/profile.rs` — column profiling: null %, distinct (capped), min/max,
   mean/std, histogram, top-K; deterministic sampling via `sample_cap`.
+- `src/repair.rs` — row-group-granularity salvage of a partially-corrupt Parquet
+  file (skip bad groups or stop at the first error); footer must be intact.
 - `src/lib.rs` — the thin `#[wasm_bindgen]` edge (`Uint8Array` in,
   `Uint8Array`/object out, `{ code, message }` errors).
 
