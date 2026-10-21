@@ -1,9 +1,13 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "./test-fixtures";
+import {
+  LICENSE_STATE_KEY,
+  REVOCATION_ENDPOINT,
+  expect,
+  licensedTest,
+  stubRevocation,
+  test,
+} from "./test-fixtures";
 import { openTool, setInput } from "./helpers";
-import { createTestLicenseKey } from "../src/test/license-keys";
-
-const LICENSE_STATE_KEY = "dataengutils:license.json:state";
 
 const UNLICENSED_STATE = {
   copyCount: 0,
@@ -13,6 +17,7 @@ const UNLICENSED_STATE = {
   licenseType: null,
   nudgeDismissedPermanently: false,
   lastRevocationCheck: null,
+  revokedHashes: [],
 };
 
 function seedLicense(page: Page, copyCount: number): Promise<void> {
@@ -79,26 +84,54 @@ test("free tools work without a licence, pro tools still lock", async ({ page })
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("activates with a signed key and survives a reload", async ({ page }) => {
+test("a seeded licensed flag cannot unlock Pro tools", async ({ page }) => {
+  // The old bypass: write `licensed: true` with no signed key.
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key, value),
+    [
+      LICENSE_STATE_KEY,
+      JSON.stringify({ ...UNLICENSED_STATE, licensed: true }),
+    ],
+  );
+
   await openTool(page, "JSON → CREATE TABLE");
-  await expect(page.getByRole("dialog")).toBeVisible();
-
-  await page.getByRole("button", { name: "Manage License" }).click();
-
-  const key = await createTestLicenseKey({ email: "e2e@dataengutils.com" });
-  await page.getByPlaceholder("Paste license key...").fill(key);
-  await page.getByRole("button", { name: "Activate" }).click();
-
-  await expect(page.getByText("Activated", { exact: true })).toBeVisible();
-  await expect(page.getByRole("dialog")).toBeHidden();
-
-  await page.reload();
-  await openTool(page, "JSON → CREATE TABLE");
-  await expect(page.getByRole("dialog")).toBeHidden();
-
-  await setInput(page, '[{"a":1}]');
-  await expect(page.locator(".cm-content").nth(1)).toContainText("CREATE TABLE");
+  await expect(page.getByRole("dialog")).toContainText("demo version");
 });
+
+licensedTest(
+  "a valid licence unlocks Pro tools and survives a reload",
+  async ({ page }) => {
+    await openTool(page, "JSON → CREATE TABLE");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await setInput(page, '[{"a":1}]');
+    await expect(page.locator(".cm-content").nth(1)).toContainText("CREATE TABLE");
+
+    await page.reload();
+    await openTool(page, "JSON → CREATE TABLE");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await setInput(page, '[{"a":1}]');
+    await expect(page.locator(".cm-content").nth(1)).toContainText("CREATE TABLE");
+  },
+);
+
+licensedTest(
+  "revocation locks a refunded licence on the next launch",
+  async ({ page, context, baseURL }) => {
+    await stubRevocation(context, new URL(baseURL!).origin, true);
+
+    const revoked = page.waitForResponse(
+      (response) =>
+        response.url() === REVOCATION_ENDPOINT &&
+        response.request().method() === "POST",
+    );
+    await page.goto("/");
+    await revoked;
+
+    await page.getByRole("button", { name: "JSON → CREATE TABLE" }).click();
+    await expect(page.getByRole("dialog")).toContainText("demo version");
+  },
+);
 
 test("rejects a tampered licence key", async ({ page }) => {
   await openTool(page, "JSON → CREATE TABLE");

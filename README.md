@@ -2,14 +2,17 @@
 
 An all-in-one toolbox for data engineers — format SQL, inspect Parquet, convert
 CSVs, debug Cron schedules, and 25 more tools. **Everything runs in your browser
-(Chrome / Firefox). Nothing is uploaded; files never leave your device.**
+(Chrome / Firefox). Files never leave your device.** With an active licence the
+app sends only a SHA-256 hash of the key to `dataengutils.com`, to check for
+refunds and cancellations; no files, tool inputs, or account data are sent.
 
 Built with **React**, **TypeScript**, **Vite**, and a **Rust → WebAssembly**
 engine (arrow-rs + apache-avro) for Parquet/Avro work.
 
 ## Why client-side
 
-- No server, no account, no data egress — the whole app is static files.
+- No account and no file upload — the whole app is static files. The only
+  network call is the hashed licence revocation check.
 - The Parquet/Avro engine is compiled to WebAssembly and runs in a Web Worker.
 - Works offline after the first load.
 

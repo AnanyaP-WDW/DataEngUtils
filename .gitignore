@@ -30,6 +30,9 @@ lighthouse-report.json
 # Local test fixtures (sample CSV/Parquet files)
 /test/
 
+# Locally generated test licence (sign with `npm run license:key`)
+test-license-key.txt
+
 # Claude Code skills (locked via skills-lock.json)
 .claude/
 
