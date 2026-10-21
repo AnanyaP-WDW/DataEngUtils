@@ -7,8 +7,13 @@ import {
   fileName,
   formatBytes,
   outputNameFor,
+  selectFiles,
   swapExtension,
 } from "./files";
+
+function file(name: string, size: number): File {
+  return new File([new Uint8Array(size)], name);
+}
 
 describe("path and size helpers", () => {
   it("formatBytes scales units", () => {
@@ -46,5 +51,35 @@ describe("path and size helpers", () => {
     expect(checkFileSize(1024)).toBe("ok");
     expect(checkFileSize(WARN_SIZE_BYTES + 1)).toBe("warn");
     expect(checkFileSize(MAX_SIZE_BYTES + 1)).toBe("refuse");
+  });
+
+  it("selectFiles refuses an oversized file and dedupes repeats", () => {
+    const ok = file("a.csv", 10);
+    const huge = file("huge.csv", MAX_SIZE_BYTES + 1);
+
+    const result = selectFiles([], [ok, ok, huge], true);
+
+    expect(result.kept).toEqual([ok]);
+    expect(result.refused).toEqual([huge]);
+  });
+
+  it("selectFiles caps the total across all selected files", () => {
+    const first = file("a.csv", 6);
+    const second = file("b.csv", 6);
+    const third = file("c.csv", 6);
+
+    const result = selectFiles([], [first, second, third], true, 10);
+
+    expect(result.kept).toEqual([first]);
+    expect(result.overTotal).toEqual([second, third]);
+  });
+
+  it("selectFiles replaces the file in single mode", () => {
+    const first = file("a.csv", 6);
+    const second = file("b.csv", 6);
+
+    const result = selectFiles([first], [second], false, 10);
+
+    expect(result.kept).toEqual([second]);
   });
 });

@@ -2,7 +2,7 @@ use arrow_array::RecordBatch;
 use arrow_schema::SchemaRef;
 use arrow_select::concat::concat_batches;
 
-use crate::parquet::{fields_from_schema, reader_builder};
+use crate::parquet::{ensure_decode_budget, fields_from_schema, reader_builder};
 use crate::types::{err, ConversionOutput, EngineError, EngineResult};
 
 const PREVIEW_ROWS: usize = 50;
@@ -59,6 +59,7 @@ pub fn parquet_to_json(bytes: &[u8], mode: &str) -> EngineResult<ConversionOutpu
 type Builder = parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder<bytes::Bytes>;
 
 fn read_all(builder: Builder) -> EngineResult<Vec<RecordBatch>> {
+    ensure_decode_budget(builder.metadata())?;
     let reader = builder.build().map_err(|error| err("parquet-read", error))?;
     reader
         .collect::<Result<Vec<_>, _>>()

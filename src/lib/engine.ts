@@ -248,12 +248,21 @@ let worker: Worker | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
 
+function failAllPending(message: string): void {
+  const error: EngineError = { code: "engine-worker", message };
+  for (const entry of pending.values()) entry.reject(error);
+  pending.clear();
+}
+
 function getWorker(): Worker {
   if (worker) return worker;
-  worker = new Worker(new URL("../workers/engine.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+  const next = new Worker(
+    new URL("../workers/engine.worker.ts", import.meta.url),
+    { type: "module" },
+  );
+  worker = next;
+
+  next.onmessage = (event: MessageEvent<WorkerResponse>) => {
     const message = event.data;
     const entry = pending.get(message.id);
     if (!entry) return;
@@ -265,7 +274,21 @@ function getWorker(): Worker {
     if (message.ok) entry.resolve(message.result);
     else entry.reject(message.error);
   };
-  return worker;
+
+  // Without these, a worker crash (or unreadable result) leaves every pending
+  // promise unresolved and the tool spinning forever.
+  next.onerror = (event) => {
+    failAllPending(
+      event.message || "The file engine crashed. Reload the page to retry.",
+    );
+    next.terminate();
+    if (worker === next) worker = null;
+  };
+  next.onmessageerror = () => {
+    failAllPending("The file engine returned an unreadable result.");
+  };
+
+  return next;
 }
 
 function call<T>(

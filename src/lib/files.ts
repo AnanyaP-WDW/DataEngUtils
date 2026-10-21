@@ -37,6 +37,12 @@ export function compressionRatio(inputBytes: number, outputBytes: number): strin
 export const WARN_SIZE_BYTES = 512 * 1024 * 1024;
 export const MAX_SIZE_BYTES = 1.5 * 1024 * 1024 * 1024;
 
+/**
+ * The engine copies input into wasm and holds decoded batches, so the cap that
+ * matters is the sum across files, not each file alone.
+ */
+export const MAX_TOTAL_BYTES = MAX_SIZE_BYTES;
+
 export type SizeCheck = "ok" | "warn" | "refuse";
 
 /**
@@ -48,6 +54,63 @@ export function checkFileSize(bytes: number): SizeCheck {
   if (bytes > MAX_SIZE_BYTES) return "refuse";
   if (bytes > WARN_SIZE_BYTES) return "warn";
   return "ok";
+}
+
+export function fileKey(file: {
+  name: string;
+  size: number;
+  lastModified: number;
+}): string {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+export interface FileSelection<T> {
+  kept: T[];
+  refused: T[];
+  warned: T[];
+  overTotal: T[];
+}
+
+/**
+ * Apply the per-file and total-size guards, keep input order, and drop
+ * duplicates (the same file dropped twice is one source).
+ */
+export function selectFiles<T extends { name: string; size: number; lastModified: number }>(
+  existing: T[],
+  incoming: T[],
+  multiple: boolean,
+  limit = MAX_TOTAL_BYTES,
+): FileSelection<T> {
+  const candidates = multiple ? [...existing, ...incoming] : incoming;
+  const seen = new Set<string>();
+  const kept: T[] = [];
+  const refused: T[] = [];
+  const warned: T[] = [];
+  const overTotal: T[] = [];
+  let total = 0;
+
+  for (const file of candidates) {
+    const key = fileKey(file);
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    if (checkFileSize(file.size) === "refuse") {
+      refused.push(file);
+      continue;
+    }
+    if (total + file.size > limit) {
+      overTotal.push(file);
+      continue;
+    }
+
+    total += file.size;
+    kept.push(file);
+    if (checkFileSize(file.size) === "warn") warned.push(file);
+  }
+
+  return multiple
+    ? { kept, refused, warned, overTotal }
+    : { kept: kept.slice(0, 1), refused, warned, overTotal };
 }
 
 export async function readFileBytes(file: File): Promise<Uint8Array> {
