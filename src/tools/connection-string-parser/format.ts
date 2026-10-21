@@ -249,6 +249,10 @@ export function formatConnectionOutput(
   revealPassword: boolean,
 ): string {
   const password = revealPassword ? fields.password : fields.password ? "••••••••" : "";
+  const rebuiltSafe =
+    !revealPassword && fields.password
+      ? rebuilt.replace(encodeURIComponent(fields.password), "••••••••")
+      : rebuilt;
   const lines = [
     `Dialect: ${fields.dialect}`,
     `Host: ${fields.host}`,
@@ -264,6 +268,6 @@ export function formatConnectionOutput(
     lines.push("", "Warnings:", ...warnings.map((warning) => `- ${warning}`));
   }
 
-  lines.push("", "Rebuilt URL:", rebuilt);
+  lines.push("", "Rebuilt URL:", rebuiltSafe);
   return lines.join("\n");
 }

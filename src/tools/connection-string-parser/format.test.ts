@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CONNECTION_DIALECTS } from "./config";
-import { parseConnectionString, rebuildConnectionString } from "./format";
+import {
+  formatConnectionOutput,
+  parseConnectionString,
+  rebuildConnectionString,
+} from "./format";
 
 const SAMPLES: Record<(typeof CONNECTION_DIALECTS)[number], string> = {
   postgresql: "postgresql://user:secret@localhost:5432/app?sslmode=require",
@@ -28,5 +32,28 @@ describe("connection string parser", () => {
     expect(reparsed.fields?.port).toBe(parsed.fields?.port);
     expect(reparsed.fields?.user).toBe(parsed.fields?.user);
     expect(reparsed.fields?.password).toBe(parsed.fields?.password);
+  });
+
+  it("keeps the password out of the rebuilt URL until it is revealed", () => {
+    const parsed = parseConnectionString(SAMPLES.postgresql);
+    const rebuilt = rebuildConnectionString(parsed.fields!);
+
+    const masked = formatConnectionOutput(
+      parsed.fields!,
+      parsed.warnings,
+      rebuilt,
+      false,
+    );
+    expect(masked).toContain("Password: ••••••••");
+    expect(masked).not.toContain("secret");
+
+    const revealed = formatConnectionOutput(
+      parsed.fields!,
+      parsed.warnings,
+      rebuilt,
+      true,
+    );
+    expect(revealed).toContain("Password: secret");
+    expect(revealed).toContain("secret@");
   });
 });
