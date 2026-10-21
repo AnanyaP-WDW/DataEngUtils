@@ -21,9 +21,44 @@ use crate::types::{
 
 pub const PREVIEW_ROWS: usize = 50;
 
+/// A tiny, hostile Parquet file can declare gigabytes of uncompressed row
+/// groups. Refuse before arrow allocates them.
+pub const MAX_DECODED_BYTES: i64 = 1024 * 1024 * 1024;
+
 pub(crate) fn reader_builder(bytes: &[u8]) -> EngineResult<ParquetRecordBatchReaderBuilder<Bytes>> {
     ParquetRecordBatchReaderBuilder::try_new(Bytes::copy_from_slice(bytes))
         .map_err(|error| err("parquet-open", error))
+}
+
+pub(crate) fn ensure_decode_budget(
+    metadata: &parquet::file::metadata::ParquetMetaData,
+) -> EngineResult<()> {
+    if exceeds_budget(
+        metadata
+            .row_groups()
+            .iter()
+            .map(|group| group.total_byte_size()),
+        MAX_DECODED_BYTES,
+    ) {
+        return Err(EngineError::new(
+            "parquet-too-large",
+            "This file expands to more than 1 GB of uncompressed data; refusing to decode it in the browser.",
+        ));
+    }
+    Ok(())
+}
+
+fn exceeds_budget<I: Iterator<Item = i64>>(sizes: I, budget: i64) -> bool {
+    let mut total: i64 = 0;
+    for size in sizes {
+        if size > 0 {
+            total = total.saturating_add(size);
+            if total > budget {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 pub(crate) fn fields_from_schema(schema: &Schema) -> Vec<FieldInfo> {
@@ -49,6 +84,7 @@ pub fn parquet_schema(name: &str, bytes: &[u8]) -> EngineResult<FileSchemaPrevie
 
 pub fn inspect_parquet(name: &str, bytes: &[u8]) -> EngineResult<ParquetInspectResult> {
     let builder = reader_builder(bytes)?;
+    ensure_decode_budget(builder.metadata())?;
     let metadata = builder.metadata().clone();
     let schema = builder.schema().clone();
     let fields = fields_from_schema(&schema);
@@ -182,6 +218,7 @@ pub fn parquet_to_csv(
     options: &ParquetToCsvOptions,
 ) -> EngineResult<ConversionOutput> {
     let builder = reader_builder(bytes)?;
+    ensure_decode_budget(builder.metadata())?;
     let schema = builder.schema().clone();
     let reader = builder.build().map_err(|error| err("parquet-read", error))?;
     let all: Vec<RecordBatch> = reader
@@ -320,4 +357,18 @@ pub fn write_arrow_batches(
         writer.close().map_err(|error| err("parquet-write", error))?;
     }
     Ok(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::exceeds_budget;
+
+    #[test]
+    fn decode_budget_adds_every_row_group() {
+        assert!(!exceeds_budget([10, 10].into_iter(), 20));
+        assert!(exceeds_budget([10, 11].into_iter(), 20));
+        assert!(exceeds_budget([i64::MAX, 1].into_iter(), 20));
+        assert!(!exceeds_budget([].into_iter(), 20));
+        assert!(!exceeds_budget([-5, 10].into_iter(), 10));
+    }
 }

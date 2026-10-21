@@ -1,9 +1,22 @@
 import { SignJWT, importJWK, type JWK } from "jose";
 
+/**
+ * Test-only Ed25519 keypair. Deliberately NOT the production key in
+ * `src/lib/license/constants.ts` — a committed private key must never be able
+ * to sign licences that a real build accepts. Unit and e2e tests inject
+ * `TEST_PUBLIC_JWK` where a key needs to verify.
+ */
 export const TEST_PRIVATE_JWK: JWK = {
   crv: "Ed25519",
-  x: "mKw15q9crLC-8qAXchh9Dn1EQt73y2BOm6arTaKzC0w",
-  d: "v-UlzmucBb3DD0lkCukS2ID-qNmc5-K7EmOyCyA5R_4",
+  x: "SKZx8enh1-1xPqbs5dAplr7uO88kmDhXSWfwHIIWJxA",
+  d: "hMaBMur2Ol3c4CxUUg143FQGL7Mw13MWUlvaNbeGE70",
+  kty: "OKP",
+  alg: "EdDSA",
+};
+
+export const TEST_PUBLIC_JWK: JWK = {
+  crv: "Ed25519",
+  x: "SKZx8enh1-1xPqbs5dAplr7uO88kmDhXSWfwHIIWJxA",
   kty: "OKP",
   alg: "EdDSA",
 };

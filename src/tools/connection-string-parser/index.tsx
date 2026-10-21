@@ -14,6 +14,8 @@ export function ConnectionStringParserTool(props: ToolComponentProps) {
     toolId: "connection-string-parser",
     initialValue: SAMPLE_CONNECTION,
     initialInput: props.initialInput,
+    // Connection strings carry passwords; never keep them in recent-input storage.
+    enableHistory: false,
   });
   const [revealPassword, setRevealPassword] = useState(false);
   const [editedHost, setEditedHost] = useState<string | null>(null);

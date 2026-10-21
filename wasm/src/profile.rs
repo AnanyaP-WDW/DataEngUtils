@@ -9,7 +9,7 @@ use arrow_select::concat::concat_batches;
 use serde::Serialize;
 
 use crate::format::{date32_label, dtype_label};
-use crate::parquet::{is_nested_dtype, reader_builder};
+use crate::parquet::{ensure_decode_budget, is_nested_dtype, reader_builder};
 use crate::types::{err, EngineResult};
 
 const DISTINCT_CAP: usize = 100_000;
@@ -59,6 +59,7 @@ pub struct ProfileResult {
 /// first `sample_cap` rows are used (deterministic), and `sampled` is set.
 pub fn profile_parquet(bytes: &[u8], sample_cap: usize) -> EngineResult<ProfileResult> {
     let builder = reader_builder(bytes)?;
+    ensure_decode_budget(builder.metadata())?;
     let schema = builder.schema().clone();
     let reader = builder.build().map_err(|error| err("parquet-read", error))?;
     let batches: Vec<RecordBatch> = reader

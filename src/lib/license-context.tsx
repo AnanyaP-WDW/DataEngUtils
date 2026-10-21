@@ -50,8 +50,9 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void (async () => {
       await refresh();
-      await maybeCheckRevocation();
       setLoading(false);
+      // Never block startup on the network; refresh again if it revoked.
+      void maybeCheckRevocation().then(refresh).catch(() => undefined);
     })();
   }, [refresh]);
 
@@ -110,6 +111,7 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
         licenseType: null,
         nudgeDismissedPermanently: false,
         lastRevocationCheck: null,
+        revokedHashes: [],
       },
       loading,
       licenseModalOpen,

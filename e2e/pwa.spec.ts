@@ -2,6 +2,8 @@ import path from "node:path";
 import { test, expect } from "./test-fixtures";
 import { openTool } from "./helpers";
 
+test.use({ serviceWorkers: "allow" });
+
 test("exposes an installable web app manifest and a service worker", async ({
   page,
 }) => {

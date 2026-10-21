@@ -32,6 +32,8 @@ export function SettingsPanel({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // QA affordance only. It wipes the licence, so it must not ship.
+      if (!import.meta.env.DEV) return;
       if (
         isOpen &&
         event.metaKey &&
@@ -64,6 +66,7 @@ export function SettingsPanel({
   }, [activate, licenseKey]);
 
   const handleLicenseHeadingClick = () => {
+    if (!import.meta.env.DEV) return;
     const next = devClickCount + 1;
     setDevClickCount(next);
     if (next >= DEV_LICENSE_RESET_CLICKS) {

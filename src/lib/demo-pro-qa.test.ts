@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestLicenseKey } from "../test/license-keys";
+import { createTestLicenseKey, TEST_PUBLIC_JWK } from "../test/license-keys";
 import {
   applyWatermark,
   recordCopyExport,
@@ -71,6 +71,14 @@ vi.mock("./storage", () => ({
   }),
 }));
 
+// Production activation reads the hard-coded key; unit tests swap the trust
+// anchor for the committed test key without adding a runtime override.
+vi.mock("./license/constants", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./license/constants")>();
+  const { TEST_PUBLIC_JWK } = await import("../test/license-keys");
+  return { ...actual, LICENSE_PUBLIC_JWK: TEST_PUBLIC_JWK };
+});
+
 const {
   activateLicense,
   getLicenseState,
@@ -108,7 +116,7 @@ describe("MDP_5 demo/pro QA", () => {
   describe("pro mode with a valid test license", () => {
     it("activates offline and unlocks all 35 tools", async () => {
       const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
-      const activated = await activateLicense(key);
+      const activated = await activateLicense(key, TEST_PUBLIC_JWK);
 
       expect(activated.licensed).toBe(true);
       expect(activated.licenseEmail).toBe("qa@dataengutils.com");
@@ -129,6 +137,16 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("demo mode without a license", () => {
+    it("ignores a stored licensed flag that has no signed key", async () => {
+      memory.state = { licensed: true, copyCount: 4 };
+
+      const state = await getLicenseState();
+
+      expect(state.licensed).toBe(false);
+      expect(state.licenseEmail).toBeNull();
+      expect(state.copyCount).toBe(4);
+    });
+
     it("keeps exactly 18 free tools usable and 17 pro tools locked", () => {
       expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
       expect(unlockedToolIds(false).sort()).toEqual(
@@ -161,7 +179,7 @@ describe("MDP_5 demo/pro QA", () => {
   describe("dev reset returns the app to demo", () => {
     it("clears license, copy count, and re-locks pro tools after resetTrialState", async () => {
       const key = await createTestLicenseKey();
-      await activateLicense(key);
+      await activateLicense(key, TEST_PUBLIC_JWK);
       await recordCopyExport();
       await recordCopyExport();
 

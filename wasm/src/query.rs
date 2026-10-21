@@ -12,7 +12,7 @@ use parquet::file::statistics::Statistics;
 use serde::{Deserialize, Serialize};
 
 use crate::format::{format_cell, stats_min_max, stats_null_count};
-use crate::parquet::{reader_builder, write_arrow_batches};
+use crate::parquet::{ensure_decode_budget, reader_builder, write_arrow_batches};
 use crate::types::{err, ConversionOutput, EngineError, EngineResult};
 
 const PREVIEW_ROWS: usize = 1000;
@@ -282,6 +282,7 @@ fn empty_batch(schema: &SchemaRef) -> EngineResult<RecordBatch> {
 
 pub fn query_preview(_name: &str, bytes: &[u8], query: &Query) -> EngineResult<QueryResult> {
     let builder = reader_builder(bytes)?;
+    ensure_decode_budget(builder.metadata())?;
     let schema = builder.schema().clone();
     let reader = builder.build().map_err(|error| err("parquet-read", error))?;
     let batches: Vec<RecordBatch> = reader
@@ -319,6 +320,7 @@ pub fn query_preview(_name: &str, bytes: &[u8], query: &Query) -> EngineResult<Q
 
 pub fn export_query(bytes: &[u8], query: &Query, format: &str) -> EngineResult<ConversionOutput> {
     let builder = reader_builder(bytes)?;
+    ensure_decode_budget(builder.metadata())?;
     let schema = builder.schema().clone();
     let reader = builder.build().map_err(|error| err("parquet-read", error))?;
     let batches: Vec<RecordBatch> = reader

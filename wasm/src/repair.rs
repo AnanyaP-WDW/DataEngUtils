@@ -1,7 +1,7 @@
 use arrow_array::RecordBatch;
 use serde::Serialize;
 
-use crate::parquet::{reader_builder, write_arrow_batches};
+use crate::parquet::{ensure_decode_budget, reader_builder, write_arrow_batches};
 use crate::types::{err, EngineError, EngineResult};
 
 #[derive(Debug, Clone, Serialize)]
@@ -35,6 +35,7 @@ pub fn repair_parquet(bytes: &[u8], policy: &str) -> EngineResult<RepairResult> 
             "The file's metadata/footer is unreadable, so it cannot be repaired.",
         )
     })?;
+    ensure_decode_budget(builder.metadata())?;
     let metadata = builder.metadata().clone();
     let schema = builder.schema().clone();
     let group_rows: Vec<usize> = metadata

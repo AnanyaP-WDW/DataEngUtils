@@ -1,10 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import {
   MAX_SIZE_BYTES,
+  MAX_TOTAL_BYTES,
   WARN_SIZE_BYTES,
-  checkFileSize,
+  fileKey,
   fileName,
   formatBytes,
+  selectFiles,
 } from "../lib/files";
 
 export interface SelectedFile {
@@ -21,15 +23,20 @@ interface FileToolZoneProps {
   guardInteract?: () => boolean;
 }
 
-export function fileKey(file: File): string {
-  return `${file.name}:${file.size}:${file.lastModified}`;
-}
-
-function buildNotice(refused: File[], warned: File[]): string | null {
+function buildNotice(
+  refused: File[],
+  warned: File[],
+  overTotal: File[],
+): string | null {
   const parts: string[] = [];
   if (refused.length > 0) {
     parts.push(
       `${refused.length} file(s) larger than ${formatBytes(MAX_SIZE_BYTES)} were skipped — too large to process in the browser.`,
+    );
+  }
+  if (overTotal.length > 0) {
+    parts.push(
+      `${overTotal.length} file(s) skipped — the selection exceeds ${formatBytes(MAX_TOTAL_BYTES)} in total.`,
     );
   }
   if (warned.length > 0) {
@@ -58,26 +65,17 @@ export function FileToolZone({
       if (incoming.length === 0) return;
       if (guardInteract && !guardInteract()) return;
 
-      const refused = incoming.filter((file) => checkFileSize(file.size) === "refuse");
-      const warned = incoming.filter((file) => checkFileSize(file.size) === "warn");
-      const accepted = incoming.filter((file) => checkFileSize(file.size) !== "refuse");
-      setNotice(buildNotice(refused, warned));
+      const selection = selectFiles(
+        multiple ? files.map((entry) => entry.file) : [],
+        incoming,
+        multiple,
+      );
+      setNotice(
+        buildNotice(selection.refused, selection.warned, selection.overTotal),
+      );
+      if (selection.kept.length === 0) return;
 
-      if (accepted.length === 0) return;
-      const used = multiple ? accepted : accepted.slice(0, 1);
-      if (multiple) {
-        const seen = new Set<string>();
-        onFilesChange(
-          [...files, ...used.map((file) => ({ file }))].filter((entry) => {
-            const key = fileKey(entry.file);
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          }),
-        );
-      } else {
-        onFilesChange(used.map((file) => ({ file })));
-      }
+      onFilesChange(selection.kept.map((file) => ({ file })));
     },
     [files, guardInteract, multiple, onFilesChange],
   );

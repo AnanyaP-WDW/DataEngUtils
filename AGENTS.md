@@ -45,9 +45,19 @@ Chrome ≥ 137 / Firefox ≥ 129 (Ed25519 WebCrypto for licence checks).
 
 - **`.gitignore` uses `/test/` (root-anchored)**, not bare `test/`. Do not change
   it. Cross-engine fixtures live in `e2e/fixtures/`.
-- **`src/test/license-keys.ts` must be tracked by git** (test-only Ed25519 key,
-  not sensitive). If typecheck fails with "Cannot find module
-  '../test/license-keys'", it's untracked.
+- **`src/test/license-keys.ts` must be tracked by git** — it holds a *test-only*
+  Ed25519 key that is deliberately different from the production public key in
+  `src/lib/license/constants.ts`, so a committed private key can never sign
+  licences a real build accepts. Tests inject `TEST_PUBLIC_JWK` where a key must
+  verify; the production key is only ever used through the default argument. If
+  typecheck fails with "Cannot find module '../test/license-keys'", it's
+  untracked.
+- **Licensing is offline-first except revocation.** `licensed` is derived from the
+  stored signed key on every read, never from the stored boolean; the only
+  network call is a 24-hour SHA-256 hash check against `dataengutils.com`,
+  allowed by `connect-src` in `public/_headers`. Never add a runtime or build
+  key override — e2e substitutes `TEST_PUBLIC_JWK` in the served bundle. See
+  `LICENSE-KEYS.md`.
 - **`jose` is aliased to its browser build** in `vite.config.ts` (Web Crypto, not
   Node crypto). Don't remove the alias.
 - **`@engine` is a Vite alias to `wasm/pkg/dataengutils_engine.js`.** TypeScript
