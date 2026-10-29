@@ -1,0 +1,97 @@
+{
+  "column_stats": [
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "2",
+      "min": "1",
+      "name": "id",
+      "null_count": 0
+    },
+    {
+      "compression": [
+        "Snappy"
+      ],
+      "max": "b",
+      "min": "a",
+      "name": "label",
+      "null_count": 0
+    }
+  ],
+  "created_by": "Polars",
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "label",
+      "nullable": true
+    }
+  ],
+  "file_size_bytes": 1653,
+  "key_value_metadata": [
+    {
+      "key": "ARROW:schema",
+      "value": "/////7cAAAAEAAAA8v///xQAAAAEAAEAAAAKAAsACAAKAAQA+P///wwAAAAIAAgAAAAEAAIAAABEAAAABAAAAOz///8sAAAAIAAAABgAAAABFAAAEAASAAQAEAARAAgAAAAMAAAAAAD8////BAAEAAUAAABsYWJlbAAAAOz///84AAAAIAAAABgAAAABAgAAEAASAAQAEAARAAgAAAAMAAAAAAD0////QAAAAAEAAAAIAAkABAAIAAIAAABpZAA="
+    }
+  ],
+  "path": "multi_row_group.parquet",
+  "preview": {
+    "columns": [
+      "id",
+      "label"
+    ],
+    "rows": [
+      [
+        "1",
+        "\"a\""
+      ],
+      [
+        "2",
+        "\"b\""
+      ],
+      [
+        "3",
+        "\"c\""
+      ],
+      [
+        "4",
+        "\"d\""
+      ],
+      [
+        "5",
+        "\"e\""
+      ],
+      [
+        "6",
+        "\"f\""
+      ]
+    ]
+  },
+  "row_count": 6,
+  "row_group_count": 3,
+  "row_groups": [
+    {
+      "compressed_size_bytes": 146,
+      "index": 0,
+      "row_count": 2,
+      "uncompressed_size_bytes": 138
+    },
+    {
+      "compressed_size_bytes": 146,
+      "index": 1,
+      "row_count": 2,
+      "uncompressed_size_bytes": 138
+    },
+    {
+      "compressed_size_bytes": 146,
+      "index": 2,
+      "row_count": 2,
+      "uncompressed_size_bytes": 138
+    }
+  ]
+}

@@ -89,6 +89,7 @@ export function TextDiffTool(props: ToolComponentProps) {
                   language="plain"
                   theme={props.theme}
                   readOnly={locked}
+                  ariaLabel="Original text"
                 />
               </LockedInputSurface>
             </div>
@@ -109,6 +110,7 @@ export function TextDiffTool(props: ToolComponentProps) {
                   language="plain"
                   theme={props.theme}
                   readOnly={locked}
+                  ariaLabel="Changed text"
                 />
               </LockedInputSurface>
             </div>
@@ -122,6 +124,7 @@ export function TextDiffTool(props: ToolComponentProps) {
           language="plain"
           theme={props.theme}
           readOnly
+          ariaLabel="Diff output"
         />
       </div>
     </div>

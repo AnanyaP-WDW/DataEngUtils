@@ -4,9 +4,15 @@ import {
   shouldShowNudge,
   verifyLicenseKey,
 } from "../lib/license";
-import { createTestLicenseKey } from "../test/license-keys";
+import { createTestLicenseKey, TEST_PUBLIC_JWK } from "../test/license-keys";
+import { LICENSE_PUBLIC_JWK } from "./license/constants";
 
 describe("license", () => {
+  it("never uses the committed test key as the production trust anchor", () => {
+    expect(LICENSE_PUBLIC_JWK.x).not.toBe(TEST_PUBLIC_JWK.x);
+    expect("d" in LICENSE_PUBLIC_JWK).toBe(false);
+  });
+
   it("applies watermark after threshold for unlicensed users", () => {
     expect(applyWatermark("output", 29, false)).toBe("output");
     expect(applyWatermark("output", 30, false)).toContain("DataEngUtils");
@@ -31,7 +37,7 @@ describe("license", () => {
 
   it("accepts a valid signed license key offline", async () => {
     const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
-    const payload = await verifyLicenseKey(key);
+    const payload = await verifyLicenseKey(key, TEST_PUBLIC_JWK);
     expect(payload.email).toBe("qa@dataengutils.com");
     expect(payload.type).toBe("personal");
   });
@@ -39,13 +45,18 @@ describe("license", () => {
   it("accepts keys with surrounding whitespace or line breaks", async () => {
     const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
     const wrapped = `\n  ${key.slice(0, 40)}\n${key.slice(40)}  \n`;
-    const payload = await verifyLicenseKey(wrapped);
+    const payload = await verifyLicenseKey(wrapped, TEST_PUBLIC_JWK);
     expect(payload.email).toBe("qa@dataengutils.com");
   });
 
-  it("rejects invalid or tampered license keys", async () => {
-    await expect(verifyLicenseKey("not-a-jwt")).rejects.toThrow(/invalid/i);
+  it("rejects keys signed by a different key", async () => {
     const key = await createTestLicenseKey();
-    await expect(verifyLicenseKey(`${key}x`)).rejects.toThrow(/invalid/i);
+    await expect(verifyLicenseKey(key)).rejects.toThrow(/invalid/i);
+  });
+
+  it("rejects invalid or tampered license keys", async () => {
+    await expect(verifyLicenseKey("not-a-jwt", TEST_PUBLIC_JWK)).rejects.toThrow(/invalid/i);
+    const key = await createTestLicenseKey();
+    await expect(verifyLicenseKey(`${key}x`, TEST_PUBLIC_JWK)).rejects.toThrow(/invalid/i);
   });
 });

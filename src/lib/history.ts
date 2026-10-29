@@ -1,6 +1,18 @@
-import { LazyStore } from "@tauri-apps/plugin-store";
+import { LazyStore } from "./storage";
 
-const store = new LazyStore("history.json");
+// Recent inputs can contain JWTs, connection strings, or customer data. Keep
+// them for the tab only; older builds persisted them in localStorage.
+const store = new LazyStore("history.json", "session");
+const LEGACY_KEY = "dataengutils:history.json:inputs";
+
+if (typeof localStorage !== "undefined") {
+  try {
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // Storage can be unavailable (private mode); nothing to purge.
+  }
+}
+
 const MAX_ENTRIES = 10;
 
 export async function getToolHistory(toolId: string): Promise<string[]> {

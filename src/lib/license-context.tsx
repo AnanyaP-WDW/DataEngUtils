@@ -50,8 +50,9 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void (async () => {
       await refresh();
-      await maybeCheckRevocation();
       setLoading(false);
+      // Never block startup on the network; refresh again if it revoked.
+      void maybeCheckRevocation().then(refresh).catch(() => undefined);
     })();
   }, [refresh]);
 
@@ -84,9 +85,8 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
   const copyOutput = useCallback(
     async (text: string) => {
       if (!text) return;
-      const { writeText } = await import("@tauri-apps/plugin-clipboard-manager");
       const result = await copyOutputWithLicense(text);
-      await writeText(result.copiedText);
+      await navigator.clipboard.writeText(result.copiedText);
       setState(result.state);
       if (result.showNudge) {
         openLicenseModal("nudge");
@@ -111,6 +111,7 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
         licenseType: null,
         nudgeDismissedPermanently: false,
         lastRevocationCheck: null,
+        revokedHashes: [],
       },
       loading,
       licenseModalOpen,

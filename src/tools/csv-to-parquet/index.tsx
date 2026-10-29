@@ -4,24 +4,29 @@ import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
 import { useToolLock } from "../../hooks/useToolLock";
-import { formatInvokeError } from "../../lib/dev-log";
-import type { ToolComponentProps } from "../../lib/tool-types";
 import {
   csvToParquet,
+  engineErrorMessage,
   previewCsvSchema,
-  promptSavePath,
-  showInFinder,
-  swapExtension,
-  type ConversionResult,
   type CsvReadDelimiter,
   type FieldInfo,
   type ParquetCompression,
-} from "../../lib/tauri";
+} from "../../lib/engine";
+import { downloadBlob, outputNameFor } from "../../lib/files";
+import type { ToolComponentProps } from "../../lib/tool-types";
 import {
   COMPRESSION_OPTIONS,
   DEFAULT_COMPRESSION,
   READ_DELIMITER_OPTIONS,
 } from "./config";
+
+interface Conversion {
+  bytes: Uint8Array;
+  outputName: string;
+  rowCount: number;
+  columnCount: number;
+  inputSizeBytes: number;
+}
 
 export function CsvToParquetTool(_props: ToolComponentProps) {
   const { requireUnlock } = useToolLock("csv-to-parquet");
@@ -31,13 +36,13 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
   const [delimiter, setDelimiter] = useState<CsvReadDelimiter>("auto");
   const [skipRows, setSkipRows] = useState(0);
   const [schema, setSchema] = useState<FieldInfo[]>([]);
-  const [result, setResult] = useState<ConversionResult | null>(null);
+  const [conversion, setConversion] = useState<Conversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setSchema([]);
-    setResult(null);
+    setConversion(null);
     setError(null);
   }, [files]);
 
@@ -46,10 +51,10 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
     setBusy(true);
     setError(null);
     try {
-      const preview = await previewCsvSchema(files[0].path, hasHeader, delimiter, skipRows);
+      const preview = await previewCsvSchema(files[0].file, hasHeader, delimiter, skipRows);
       setSchema(preview.fields);
     } catch (previewError) {
-      setError(formatInvokeError(previewError, "Schema preview failed"));
+      setError(engineErrorMessage(previewError, "Schema preview failed"));
     } finally {
       setBusy(false);
     }
@@ -57,28 +62,26 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
 
   const convert = useCallback(async () => {
     if (!files[0]) return;
-    const outputPath = await promptSavePath({
-      title: "Save Parquet file",
-      defaultPath: swapExtension(files[0].path, "parquet"),
-      extension: "parquet",
-      filterName: "Parquet",
-    });
-    if (!outputPath) return;
-
     setBusy(true);
     setError(null);
     try {
-      const output = await csvToParquet({
-        inputPath: files[0].path,
-        outputPath,
+      const outputName = outputNameFor(files[0].file.name, "parquet");
+      const output = await csvToParquet(files[0].file, {
         hasHeader,
         compression,
         delimiter,
         skipRows,
       });
-      setResult(output);
+      downloadBlob(output.bytes, outputName);
+      setConversion({
+        bytes: output.bytes,
+        outputName,
+        rowCount: output.row_count,
+        columnCount: output.column_count,
+        inputSizeBytes: files[0].file.size,
+      });
     } catch (convertError) {
-      setError(formatInvokeError(convertError, "Conversion failed"));
+      setError(engineErrorMessage(convertError, "Conversion failed"));
     } finally {
       setBusy(false);
     }
@@ -89,7 +92,7 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
       <div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">CSV → Parquet</h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          Convert CSV to Parquet.
+          Convert CSV to Parquet, in your browser.
         </p>
       </div>
 
@@ -169,16 +172,22 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
           onClick={() => void convert()}
           className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
-          {busy ? "Working..." : "Convert and Save"}
+          {busy ? "Working..." : "Convert and Download"}
         </button>
       </div>
 
       {error && <ToolError error={{ message: error }} />}
       {schema.length > 0 && <SchemaTable fields={schema} />}
-      <FileToolResult
-        result={result}
-        onShowInFinder={(path) => void showInFinder(path)}
-      />
+      {conversion && (
+        <FileToolResult
+          outputName={conversion.outputName}
+          rowCount={conversion.rowCount}
+          columnCount={conversion.columnCount}
+          inputSizeBytes={conversion.inputSizeBytes}
+          outputSizeBytes={conversion.bytes.length}
+          onDownload={() => downloadBlob(conversion.bytes, conversion.outputName)}
+        />
+      )}
     </div>
   );
 }

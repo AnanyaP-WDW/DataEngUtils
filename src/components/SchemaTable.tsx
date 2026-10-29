@@ -1,4 +1,4 @@
-import type { FieldInfo } from "../lib/tauri";
+import type { FieldInfo } from "../lib/engine";
 
 interface SchemaTableProps {
   fields: FieldInfo[];

@@ -1,11 +1,12 @@
-import { LazyStore } from "@tauri-apps/plugin-store";
-import { importJWK, jwtVerify, type JWTPayload } from "jose";
+import { LazyStore } from "./storage";
+import { importJWK, jwtVerify, type JWK, type JWTPayload } from "jose";
 import {
   LICENSE_PUBLIC_JWK,
   NUDGE_INTERVAL,
   NUDGE_START,
-  REVOCATION_CHECK_ENABLED,
   REVOCATION_ENDPOINT,
+  REVOCATION_INTERVAL_MS,
+  REVOCATION_TIMEOUT_MS,
   WATERMARK_SUFFIX,
   WATERMARK_THRESHOLD,
 } from "./license/constants";
@@ -27,6 +28,8 @@ export interface LicenseState {
   licenseType: LicenseType | null;
   nudgeDismissedPermanently: boolean;
   lastRevocationCheck: number | null;
+  /** SHA-256 of keys the revocation endpoint has rejected, so re-pasting can't bypass it. */
+  revokedHashes: string[];
 }
 
 const DEFAULT_STATE: LicenseState = {
@@ -37,13 +40,65 @@ const DEFAULT_STATE: LicenseState = {
   licenseType: null,
   nudgeDismissedPermanently: false,
   lastRevocationCheck: null,
+  revokedHashes: [],
 };
 
 const store = new LazyStore("license.json");
 
+function normalizeLicenseKeyInput(key: string): string {
+  return key.trim().replace(/^["']|["']$/g, "").replace(/\s+/g, "");
+}
+
+async function hashLicenseKey(key: string): Promise<string> {
+  const bytes = new TextEncoder().encode(normalizeLicenseKeyInput(key));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+/**
+ * Read state and derive `licensed` from the signed key — never from the stored
+ * boolean. A tampered/rotated key, or a key the revocation endpoint rejected,
+ * falls back to Demo without losing the copy count.
+ */
 async function readState(): Promise<LicenseState> {
-  const stored = await store.get<Partial<LicenseState>>("state");
-  return { ...DEFAULT_STATE, ...stored };
+  const stored = (await store.get<Partial<LicenseState>>("state")) ?? {};
+  const base: LicenseState = {
+    ...DEFAULT_STATE,
+    copyCount:
+      typeof stored.copyCount === "number" ? stored.copyCount : 0,
+    nudgeDismissedPermanently: stored.nudgeDismissedPermanently === true,
+    lastRevocationCheck:
+      typeof stored.lastRevocationCheck === "number"
+        ? stored.lastRevocationCheck
+        : null,
+    revokedHashes: Array.isArray(stored.revokedHashes)
+      ? stored.revokedHashes.filter((hash) => typeof hash === "string")
+      : [],
+  };
+
+  if (!stored.licenseKey || typeof stored.licenseKey !== "string") {
+    return base;
+  }
+
+  const licenseKey = normalizeLicenseKeyInput(stored.licenseKey);
+  try {
+    const payload = await verifyLicenseKey(licenseKey);
+    if (base.revokedHashes.length > 0) {
+      const hash = await hashLicenseKey(licenseKey).catch(() => null);
+      if (hash && base.revokedHashes.includes(hash)) return base;
+    }
+    return {
+      ...base,
+      licensed: true,
+      licenseKey,
+      licenseEmail: payload.email,
+      licenseType: payload.type,
+    };
+  } catch {
+    return base;
+  }
 }
 
 async function writeState(state: LicenseState): Promise<void> {
@@ -84,10 +139,6 @@ export function shouldShowFileTrialBanner(licensed: boolean): boolean {
   return !licensed;
 }
 
-function normalizeLicenseKeyInput(key: string): string {
-  return key.trim().replace(/^["']|["']$/g, "").replace(/\s+/g, "");
-}
-
 function formatLicenseVerificationError(error: unknown): string {
   const fallback =
     "License key is invalid, expired, or has been tampered with.";
@@ -108,7 +159,7 @@ function formatLicenseVerificationError(error: unknown): string {
     lower.includes("not supported") ||
     lower.includes("operation is not supported")
   ) {
-    return "License verification is not supported on this device. macOS 14 (Sonoma) or later is required.";
+    return "License verification is not supported in this browser. Please update to a recent version of Chrome or Firefox.";
   }
 
   if (import.meta.env.DEV && detail) {
@@ -118,14 +169,17 @@ function formatLicenseVerificationError(error: unknown): string {
   return fallback;
 }
 
-export async function verifyLicenseKey(key: string): Promise<LicensePayload> {
+export async function verifyLicenseKey(
+  key: string,
+  publicJwk: JWK = LICENSE_PUBLIC_JWK,
+): Promise<LicensePayload> {
   const trimmed = normalizeLicenseKeyInput(key);
   if (!trimmed) {
     throw new Error("License key is empty.");
   }
 
   try {
-    const publicKey = await importJWK(LICENSE_PUBLIC_JWK, "EdDSA");
+    const publicKey = await importJWK(publicJwk, "EdDSA");
     const { payload } = await jwtVerify(trimmed, publicKey, {
       algorithms: ["EdDSA"],
     });
@@ -147,10 +201,18 @@ export async function verifyLicenseKey(key: string): Promise<LicensePayload> {
   }
 }
 
-export async function activateLicense(key: string): Promise<LicenseState> {
-  const payload = await verifyLicenseKey(key);
+export async function activateLicense(
+  key: string,
+  publicJwk: JWK = LICENSE_PUBLIC_JWK,
+): Promise<LicenseState> {
+  const payload = await verifyLicenseKey(key, publicJwk);
   const state = await readState();
   const normalizedKey = normalizeLicenseKeyInput(key);
+
+  const hash = await hashLicenseKey(normalizedKey).catch(() => null);
+  if (hash && state.revokedHashes.includes(hash)) {
+    throw new Error("License key has been revoked.");
+  }
 
   const next: LicenseState = {
     ...state,
@@ -202,35 +264,77 @@ export async function resetTrialState(): Promise<LicenseState> {
   return { ...DEFAULT_STATE };
 }
 
+/**
+ * Refund/cancel revocation. Sends only a SHA-256 hash of the key, at most once
+ * per day, and fails open: an offline or broken endpoint must never lock a
+ * paying customer out. Revoked keys are blacklisted locally so re-pasting the
+ * same key does not re-enable Pro.
+ */
 export async function maybeCheckRevocation(): Promise<void> {
-  if (!REVOCATION_CHECK_ENABLED) return;
-
   const state = await readState();
   if (!state.licensed || !state.licenseKey) return;
 
-  const weekMs = 7 * 24 * 60 * 60 * 1000;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
   const now = Date.now();
-  if (state.lastRevocationCheck && now - state.lastRevocationCheck < weekMs) {
+  if (
+    state.lastRevocationCheck &&
+    now - state.lastRevocationCheck < REVOCATION_INTERVAL_MS
+  ) {
     return;
   }
+
+  const hash = await hashLicenseKey(state.licenseKey).catch(() => null);
+  if (!hash) return;
 
   try {
     const response = await fetch(REVOCATION_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: state.licenseKey }),
+      body: JSON.stringify({ hash }),
+      credentials: "omit",
+      signal: AbortSignal.timeout(REVOCATION_TIMEOUT_MS),
     });
 
+    if (!response.ok && response.status !== 403) return;
+
+    // The licence may have been replaced while the request was in flight.
+    const latest = await readState();
+    if (latest.licenseKey !== state.licenseKey) return;
+
     if (response.status === 403) {
-      await deactivateLicense();
+      await revokeLocally(latest, hash, now);
       return;
     }
 
-    const next = { ...state, lastRevocationCheck: now };
-    await writeState(next);
+    const body = (await response.json().catch(() => null)) as
+      | { revoked?: unknown }
+      | null;
+    if (body?.revoked === true) {
+      await revokeLocally(latest, hash, now);
+      return;
+    }
+
+    await writeState({ ...latest, lastRevocationCheck: now });
   } catch {
-    // Offline-first: ignore network failures until M9 server exists.
+    // Offline-first: transient failures leave the licence untouched.
   }
+}
+
+async function revokeLocally(
+  state: LicenseState,
+  hash: string,
+  now: number,
+): Promise<void> {
+  await writeState({
+    ...state,
+    licensed: false,
+    licenseKey: null,
+    licenseEmail: null,
+    licenseType: null,
+    lastRevocationCheck: now,
+    revokedHashes: [...new Set([...state.revokedHashes, hash])],
+  });
 }
 
 export async function copyOutputWithLicense(rawOutput: string): Promise<{

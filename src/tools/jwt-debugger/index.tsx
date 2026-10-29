@@ -10,6 +10,8 @@ export function JwtDebuggerTool(props: ToolComponentProps) {
     toolId: "jwt-debugger",
     initialValue: SAMPLE_JWT,
     initialInput: props.initialInput,
+    // Tokens are credentials; never keep them in recent-input storage.
+    enableHistory: false,
   });
 
   const parsed = useMemo(() => debugJwt(input), [input]);

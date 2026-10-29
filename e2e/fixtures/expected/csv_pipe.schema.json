@@ -1,0 +1,20 @@
+{
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "name",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "note",
+      "nullable": true
+    }
+  ],
+  "path": "pipe.csv"
+}

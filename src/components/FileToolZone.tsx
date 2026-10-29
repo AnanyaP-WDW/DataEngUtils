@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
-import { stat } from "@tauri-apps/plugin-fs";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { fileName, formatBytes } from "../lib/tauri";
+import { useCallback, useRef, useState } from "react";
+import {
+  MAX_SIZE_BYTES,
+  MAX_TOTAL_BYTES,
+  WARN_SIZE_BYTES,
+  fileKey,
+  fileName,
+  formatBytes,
+  selectFiles,
+} from "../lib/files";
 
 export interface SelectedFile {
-  path: string;
-  sizeBytes: number;
+  file: File;
 }
 
 interface FileToolZoneProps {
@@ -15,22 +19,32 @@ interface FileToolZoneProps {
   accept?: string[];
   multiple?: boolean;
   label?: string;
+  className?: string;
   guardInteract?: () => boolean;
 }
 
-async function toSelectedFiles(paths: string[]): Promise<SelectedFile[]> {
-  const entries = await Promise.all(
-    paths.map(async (path) => {
-      try {
-        const info = await stat(path);
-        return { path, sizeBytes: info.size };
-      } catch {
-        // Size is informational only; never drop a valid pick if stat is blocked.
-        return { path, sizeBytes: 0 };
-      }
-    }),
-  );
-  return entries;
+function buildNotice(
+  refused: File[],
+  warned: File[],
+  overTotal: File[],
+): string | null {
+  const parts: string[] = [];
+  if (refused.length > 0) {
+    parts.push(
+      `${refused.length} file(s) larger than ${formatBytes(MAX_SIZE_BYTES)} were skipped — too large to process in the browser.`,
+    );
+  }
+  if (overTotal.length > 0) {
+    parts.push(
+      `${overTotal.length} file(s) skipped — the selection exceeds ${formatBytes(MAX_TOTAL_BYTES)} in total.`,
+    );
+  }
+  if (warned.length > 0) {
+    parts.push(
+      `${warned.length} large file(s) over ${formatBytes(WARN_SIZE_BYTES)} may be slow.`,
+    );
+  }
+  return parts.length > 0 ? parts.join(" ") : null;
 }
 
 export function FileToolZone({
@@ -38,96 +52,80 @@ export function FileToolZone({
   onFilesChange,
   accept,
   multiple = false,
-  label = "Drop file or browse",
+  label = "Drop files or browse",
+  className = "",
   guardInteract,
 }: FileToolZoneProps) {
-  const zoneRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const addPaths = useCallback(
-    async (paths: string[]) => {
-      if (paths.length === 0) return;
+  const addFiles = useCallback(
+    (incoming: File[]) => {
+      if (incoming.length === 0) return;
       if (guardInteract && !guardInteract()) return;
-      const nextPaths = multiple
-        ? [...files.map((file) => file.path), ...paths]
-        : [paths[0]];
-      const unique = [...new Set(nextPaths)];
-      onFilesChange(await toSelectedFiles(unique));
+
+      const selection = selectFiles(
+        multiple ? files.map((entry) => entry.file) : [],
+        incoming,
+        multiple,
+      );
+      setNotice(
+        buildNotice(selection.refused, selection.warned, selection.overTotal),
+      );
+      if (selection.kept.length === 0) return;
+
+      onFilesChange(selection.kept.map((file) => ({ file })));
     },
     [files, guardInteract, multiple, onFilesChange],
   );
 
-  const browse = useCallback(async () => {
+  const browse = useCallback(() => {
     if (guardInteract && !guardInteract()) return;
-    const selected = await open({
-      multiple,
-      filters: accept?.length
-        ? [{ name: "Files", extensions: accept.map((ext) => ext.replace(/^\./, "")) }]
-        : undefined,
-    });
-    if (!selected) return;
-    const paths = Array.isArray(selected) ? selected : [selected];
-    await addPaths(paths);
-  }, [accept, addPaths, guardInteract, multiple]);
-
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-
-    void getCurrentWindow()
-      .onDragDropEvent((event) => {
-        if (!zoneRef.current) return;
-
-        if (event.payload.type === "over") {
-          setIsDragging(true);
-          return;
-        }
-
-        if (event.payload.type === "leave") {
-          setIsDragging(false);
-          return;
-        }
-
-        if (event.payload.type === "drop") {
-          setIsDragging(false);
-          void addPaths(event.payload.paths);
-        }
-      })
-      .then((cleanup) => {
-        unlisten = cleanup;
-      });
-
-    return () => {
-      unlisten?.();
-    };
-  }, [addPaths]);
-
-  const removeFile = (path: string) => {
-    onFilesChange(files.filter((file) => file.path !== path));
-  };
+    inputRef.current?.click();
+  }, [guardInteract]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div
-        ref={zoneRef}
+        data-testid="file-tool-zone"
         role="button"
         tabIndex={0}
-        onClick={() => {
-          if (guardInteract && !guardInteract()) return;
-          void browse();
-        }}
+        onClick={browse}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            if (guardInteract && !guardInteract()) return;
-            void browse();
+            browse();
           }
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setIsDragging(false);
+          addFiles(Array.from(event.dataTransfer.files));
         }}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center transition-[background-color,border-color,box-shadow] ${
           isDragging
             ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-[var(--focus-ring)]"
             : "border-[var(--border-strong)] bg-[var(--bg-input)]/60 hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
-        }`}
+        } ${className}`}
       >
+        <input
+          ref={inputRef}
+          data-testid="file-tool-input"
+          type="file"
+          hidden
+          multiple={multiple}
+          accept={accept?.join(",")}
+          onChange={(event) => {
+            addFiles(Array.from(event.target.files ?? []));
+            event.target.value = "";
+          }}
+        />
         <div
           aria-hidden="true"
           className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)]"
@@ -135,42 +133,37 @@ export function FileToolZone({
           ↓
         </div>
         <p className="text-[13px] font-medium text-[var(--text-primary)]">{label}</p>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
+          Everything stays on your device.
+        </p>
       </div>
 
+      {notice && (
+        <p role="status" className="text-xs text-[var(--text-muted)]">
+          {notice}
+        </p>
+      )}
+
       {files.length > 0 && (
-        <ul className="space-y-2">
-          {files.map((file, index) => (
+        <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+          {files.map((entry, index) => (
             <li
-              key={file.path}
-              className="flex items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
+              key={fileKey(entry.file)}
+              className="flex items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1"
             >
-              <div className="min-w-0">
-                <div className="flex items-baseline">
-                  {multiple && (
-                    <span className="mr-2 text-xs text-[var(--text-muted)]">
-                      {index + 1}.
-                    </span>
-                  )}
-                  <span className="font-medium text-[var(--text-primary)]">
-                    {fileName(file.path)}
-                  </span>
-                  {file.sizeBytes > 0 && (
-                    <span className="ml-2 text-xs text-[var(--text-muted)]">
-                      ({formatBytes(file.sizeBytes)})
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 truncate font-mono text-xs text-[var(--text-muted)]">
-                  {file.path}
-                </p>
-              </div>
+              <span className="min-w-0 truncate font-mono">{fileName(entry.file.name)}</span>
+              <span className="shrink-0 text-[var(--text-muted)]">
+                {formatBytes(entry.file.size)}
+              </span>
               <button
                 type="button"
-                onClick={() => removeFile(file.path)}
-                className="shrink-0 px-2 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                aria-label={`Remove ${fileName(file.path)}`}
+                aria-label={`Remove ${entry.file.name}`}
+                onClick={() =>
+                  onFilesChange(files.filter((_, itemIndex) => itemIndex !== index))
+                }
+                className="shrink-0 rounded px-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
-                Remove
+                ×
               </button>
             </li>
           ))}

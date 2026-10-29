@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestLicenseKey } from "../test/license-keys";
+import { createTestLicenseKey, TEST_PUBLIC_JWK } from "../test/license-keys";
 import {
   applyWatermark,
   recordCopyExport,
@@ -27,15 +27,19 @@ const EXPECTED_FREE_TOOL_IDS = [
   "base64",
   "url-encode",
   "parquet-inspector",
+  "connection-string-parser",
+  "uuid-generator",
+  "text-diff",
+  "jsonl-inspector",
+  "hash-generator",
+  "data-type-inspector",
+  "parquet-row-group-pruner",
+  "parquet-to-json",
 ] as const;
 
 const EXPECTED_PRO_TOOL_IDS = [
   "json-to-ddl",
   "json-to-insert",
-  "connection-string-parser",
-  "uuid-generator",
-  "text-diff",
-  "jsonl-inspector",
   "avro-file-inspector",
   "csv-to-parquet",
   "parquet-to-csv",
@@ -43,18 +47,19 @@ const EXPECTED_PRO_TOOL_IDS = [
   "avro-schema-validator",
   "test-data-generator",
   "mock-sql-data",
-  "hash-generator",
-  "gzip",
   "csv-to-ddl",
   "dbt-yaml-validator",
   "json-schema-validator",
-  "data-type-inspector",
   "sql-query-explainer",
+  "parquet-query",
+  "parquet-schema-evolution",
+  "parquet-data-profiler",
+  "parquet-file-repair",
 ] as const;
 
 const memory: Record<string, unknown> = {};
 
-vi.mock("@tauri-apps/plugin-store", () => ({
+vi.mock("./storage", () => ({
   LazyStore: vi.fn(function MockLazyStore() {
     return {
       get: vi.fn(async (key: string) => memory[key]),
@@ -65,6 +70,14 @@ vi.mock("@tauri-apps/plugin-store", () => ({
     };
   }),
 }));
+
+// Production activation reads the hard-coded key; unit tests swap the trust
+// anchor for the committed test key without adding a runtime override.
+vi.mock("./license/constants", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./license/constants")>();
+  const { TEST_PUBLIC_JWK } = await import("../test/license-keys");
+  return { ...actual, LICENSE_PUBLIC_JWK: TEST_PUBLIC_JWK };
+});
 
 const {
   activateLicense,
@@ -92,8 +105,8 @@ describe("MDP_5 demo/pro QA", () => {
 
   describe("inventory completeness", () => {
     it("registers a component for every tool definition", () => {
-      expect(TOOLS).toHaveLength(30);
-      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(30);
+      expect(TOOLS).toHaveLength(35);
+      expect(Object.keys(TOOL_COMPONENTS)).toHaveLength(35);
       for (const tool of TOOLS) {
         expect(TOOL_COMPONENTS[tool.id]).toBeDefined();
       }
@@ -101,14 +114,14 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("pro mode with a valid test license", () => {
-    it("activates offline and unlocks all 20 tools", async () => {
+    it("activates offline and unlocks all 35 tools", async () => {
       const key = await createTestLicenseKey({ email: "qa@dataengutils.com" });
-      const activated = await activateLicense(key);
+      const activated = await activateLicense(key, TEST_PUBLIC_JWK);
 
       expect(activated.licensed).toBe(true);
       expect(activated.licenseEmail).toBe("qa@dataengutils.com");
       expect((await getLicenseState()).licensed).toBe(true);
-      expect(unlockedToolIds(true)).toHaveLength(30);
+      expect(unlockedToolIds(true)).toHaveLength(35);
       expect(lockedToolIds(true)).toEqual([]);
     });
 
@@ -124,7 +137,17 @@ describe("MDP_5 demo/pro QA", () => {
   });
 
   describe("demo mode without a license", () => {
-    it("keeps exactly 10 free tools usable and 10 pro tools locked", () => {
+    it("ignores a stored licensed flag that has no signed key", async () => {
+      memory.state = { licensed: true, copyCount: 4 };
+
+      const state = await getLicenseState();
+
+      expect(state.licensed).toBe(false);
+      expect(state.licenseEmail).toBeNull();
+      expect(state.copyCount).toBe(4);
+    });
+
+    it("keeps exactly 18 free tools usable and 17 pro tools locked", () => {
       expect([...FREE_TOOL_IDS].sort()).toEqual([...EXPECTED_FREE_TOOL_IDS].sort());
       expect(unlockedToolIds(false).sort()).toEqual(
         [...EXPECTED_FREE_TOOL_IDS].sort(),
@@ -141,8 +164,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(getToolTier("merge-csvs-to-parquet")).toBe("pro");
     });
 
-    it("shows 20 sidebar lock affordances for pro tools", () => {
-      expect(lockedToolIds(false)).toHaveLength(20);
+    it("shows 17 sidebar lock affordances for pro tools", () => {
+      expect(lockedToolIds(false)).toHaveLength(17);
     });
 
     it("still applies demo trial signals on free tools", () => {
@@ -156,7 +179,7 @@ describe("MDP_5 demo/pro QA", () => {
   describe("dev reset returns the app to demo", () => {
     it("clears license, copy count, and re-locks pro tools after resetTrialState", async () => {
       const key = await createTestLicenseKey();
-      await activateLicense(key);
+      await activateLicense(key, TEST_PUBLIC_JWK);
       await recordCopyExport();
       await recordCopyExport();
 
@@ -169,8 +192,8 @@ describe("MDP_5 demo/pro QA", () => {
       expect(reset.licenseEmail).toBeNull();
       expect(reset.licenseType).toBeNull();
       expect(persisted).toEqual(reset);
-      expect(lockedToolIds(false)).toHaveLength(20);
-      expect(unlockedToolIds(false)).toHaveLength(10);
+      expect(lockedToolIds(false)).toHaveLength(17);
+      expect(unlockedToolIds(false)).toHaveLength(18);
     });
   });
 });

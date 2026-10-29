@@ -1,0 +1,51 @@
+{
+  "diffs": [
+    {
+      "actual_type": null,
+      "column": "name",
+      "expected_type": "str",
+      "file": "merge_b.csv",
+      "issue": "missing"
+    },
+    {
+      "actual_type": "str",
+      "column": "city",
+      "expected_type": null,
+      "file": "merge_b.csv",
+      "issue": "extra"
+    }
+  ],
+  "files": [
+    {
+      "fields": [
+        {
+          "dtype": "i64",
+          "name": "id",
+          "nullable": true
+        },
+        {
+          "dtype": "str",
+          "name": "name",
+          "nullable": true
+        }
+      ],
+      "path": "merge_a.csv"
+    },
+    {
+      "fields": [
+        {
+          "dtype": "i64",
+          "name": "id",
+          "nullable": true
+        },
+        {
+          "dtype": "str",
+          "name": "city",
+          "nullable": true
+        }
+      ],
+      "path": "merge_b.csv"
+    }
+  ],
+  "valid": false
+}

@@ -18,15 +18,19 @@ const EXPECTED_FREE_IDS = [
   "base64",
   "url-encode",
   "parquet-inspector",
+  "connection-string-parser",
+  "uuid-generator",
+  "text-diff",
+  "jsonl-inspector",
+  "hash-generator",
+  "data-type-inspector",
+  "parquet-row-group-pruner",
+  "parquet-to-json",
 ] as const;
 
 const EXPECTED_PRO_IDS = [
   "json-to-ddl",
   "json-to-insert",
-  "connection-string-parser",
-  "uuid-generator",
-  "text-diff",
-  "jsonl-inspector",
   "avro-file-inspector",
   "csv-to-parquet",
   "parquet-to-csv",
@@ -34,28 +38,29 @@ const EXPECTED_PRO_IDS = [
   "avro-schema-validator",
   "test-data-generator",
   "mock-sql-data",
-  "hash-generator",
-  "gzip",
   "csv-to-ddl",
   "dbt-yaml-validator",
   "json-schema-validator",
-  "data-type-inspector",
   "sql-query-explainer",
+  "parquet-query",
+  "parquet-schema-evolution",
+  "parquet-data-profiler",
+  "parquet-file-repair",
 ] as const;
 
 describe("tool tiers", () => {
-  it("tags all 30 tools with a tier", () => {
-    expect(TOOLS).toHaveLength(30);
+  it("tags all 35 tools with a tier", () => {
+    expect(TOOLS).toHaveLength(35);
     for (const tool of TOOLS) {
       expect(["free", "pro"]).toContain(tool.tier);
     }
   });
 
-  it("has exactly 10 free and 20 pro tools", () => {
+  it("has exactly 18 free and 17 pro tools", () => {
     const free = TOOLS.filter((tool) => tool.tier === "free");
     const pro = TOOLS.filter((tool) => tool.tier === "pro");
-    expect(free).toHaveLength(10);
-    expect(pro).toHaveLength(20);
+    expect(free).toHaveLength(18);
+    expect(pro).toHaveLength(17);
   });
 
   it("matches the demo free list from demo_pro_plan.md", () => {

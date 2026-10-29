@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { open } from "@tauri-apps/plugin-shell";
 import { PRICING_URL } from "../lib/license/constants";
 
 interface LicenseModalProps {
@@ -69,21 +68,23 @@ export function LicenseModal({
             >
               Manage License
             </button>
-            <button
-              type="button"
-              onClick={() => void open(PRICING_URL)}
-              className="h-7 rounded-[6px] bg-[var(--accent)] px-2.5 text-[13px] font-medium text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]"
+            <a
+              href={PRICING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-7 items-center justify-center rounded-[6px] bg-[var(--accent)] px-2.5 text-[13px] font-medium text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]"
             >
               Buy License ↗
-            </button>
+            </a>
           </div>
-          <button
-            type="button"
-            onClick={() => void open(PRICING_URL)}
-            className="h-7 w-full rounded-[6px] border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          <a
+            href={PRICING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-7 w-full items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
           >
             Restore Purchase
-          </button>
+          </a>
           <button
             type="button"
             onClick={onClose}

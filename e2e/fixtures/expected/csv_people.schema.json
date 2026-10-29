@@ -1,0 +1,25 @@
+{
+  "fields": [
+    {
+      "dtype": "i64",
+      "name": "id",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "name",
+      "nullable": true
+    },
+    {
+      "dtype": "i64",
+      "name": "age",
+      "nullable": true
+    },
+    {
+      "dtype": "str",
+      "name": "city",
+      "nullable": true
+    }
+  ],
+  "path": "people.csv"
+}

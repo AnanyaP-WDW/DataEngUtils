@@ -24,17 +24,18 @@ export function convertBase64(
 }
 
 export async function convertBase64File(
-  path: string,
+  file: File,
   mode: Base64Mode,
 ): Promise<{ output?: string; error?: ToolErrorInfo }> {
-  const { readFile } = await import("@tauri-apps/plugin-fs");
-  const bytes = await readFile(path);
+  const bytes = new Uint8Array(await file.arrayBuffer());
 
   if (mode === "encode") {
+    // Chunked to avoid call-stack limits and O(n^2) string concatenation.
+    const CHUNK = 0x8000;
     let binary = "";
-    bytes.forEach((byte) => {
-      binary += String.fromCharCode(byte);
-    });
+    for (let offset = 0; offset < bytes.length; offset += CHUNK) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + CHUNK));
+    }
     return { output: btoa(binary) };
   }
 

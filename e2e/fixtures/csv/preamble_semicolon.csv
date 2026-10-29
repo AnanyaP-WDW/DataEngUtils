@@ -1,0 +1,13 @@
+Report generated: 2026-01-01
+Source: legacy-export
+Rows: 5
+---
+Warning: do not edit
+Encoding: UTF-8
+Delimiter: ;
+No;Title;Inventors;Country
+1;Widget;Alice;US
+2;Gadget;Bob;DE
+3;Sprocket;Carol;FR
+4;Bolt;Dan;ES
+5;Nut;Eve;IT

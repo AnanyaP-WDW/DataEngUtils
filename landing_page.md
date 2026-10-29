@@ -2,7 +2,9 @@
 
 **Goal:** A full-stack marketing + commerce site on `dataengutils.com` that drives the complete paying-customer flow: **discover → pay → receive license key → activate (offline-capable) → revocation works on refund/cancel.**
 
-This document is the detailed plan for the website and payment/license backend. It supersedes the earlier "Vite SPA" approach in `plan.md` §11. The desktop app plan (tools, Tauri, Rust) is unchanged.
+This document is the detailed plan for the website and payment/license backend. It supersedes the earlier "Vite SPA" approach in `plan.md` §11.
+
+> **Note (browser pivot):** The app is now a **100% client-side web app**, not a Tauri desktop app — see [`browser_plan.md`](./browser_plan.md). The distribution sections below (DMG, Tauri updater manifest, native-app screenshots) are stale; the payments/licence-server parts still apply.
 
 ---
 

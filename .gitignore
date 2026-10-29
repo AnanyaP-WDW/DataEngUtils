@@ -13,8 +13,28 @@ dist-ssr
 src-tauri/target
 *.local
 
+# Rust/WASM engine build artifacts
+wasm/target/
+wasm/pkg/
+# local geckodriver binary override (machine-specific Firefox path)
+wasm/webdriver.json
+
+# Playwright artifacts
+test-results/
+playwright-report/
+
+# Visual review screenshots
+screenshots/
+lighthouse-report.json
+
 # Local test fixtures (sample CSV/Parquet files)
 /test/
+
+# Locally generated test licence (sign with `npm run license:key`)
+test-license-key.txt
+
+# Claude Code skills (locked via skills-lock.json)
+.claude/
 
 # Editor directories and files
 .vscode/*

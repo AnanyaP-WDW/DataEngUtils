@@ -1,0 +1,18 @@
+{
+  "gzip": {
+    "column_count": 4,
+    "row_count": 5
+  },
+  "snappy": {
+    "column_count": 4,
+    "row_count": 5
+  },
+  "uncompressed": {
+    "column_count": 4,
+    "row_count": 5
+  },
+  "zstd": {
+    "column_count": 4,
+    "row_count": 5
+  }
+}

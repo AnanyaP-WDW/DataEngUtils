@@ -6,6 +6,7 @@ import { LockedInputSurface } from "./LockedInputSurface";
 import { SplitPane } from "./SplitPane";
 import { ToolError } from "./ToolError";
 import { ToolHistory } from "./ToolHistory";
+import { readClipboardText } from "../lib/clipboard";
 import { useToolKeyboardShortcuts } from "../hooks/useToolKeyboardShortcuts";
 import { useToolLock } from "../hooks/useToolLock";
 import type { ToolShellProps } from "../lib/tool-types";
@@ -51,6 +52,12 @@ export function ToolShell({
     onRun();
   }, [onRun, requireUnlock]);
 
+  const handlePaste = useCallback(async () => {
+    if (!requireUnlock()) return;
+    const text = await readClipboardText();
+    if (text) guardedInputChange(text);
+  }, [guardedInputChange, requireUnlock]);
+
   const containerRef = useToolKeyboardShortcuts({
     output,
     onClear: onClear ? guardedClear : undefined,
@@ -92,11 +99,10 @@ export function ToolShell({
             accept={acceptFiles}
             label="Drop file or browse"
             guardInteract={requireUnlock}
-            onPathsSelected={(paths) => {
+            onFilesSelected={(files) => {
               void (async () => {
-                if (!paths[0]) return;
-                const { readTextFile } = await import("@tauri-apps/plugin-fs");
-                guardedInputChange(await readTextFile(paths[0]));
+                if (!files[0]) return;
+                guardedInputChange(await files[0].text());
               })();
             }}
           />
@@ -109,10 +115,17 @@ export function ToolShell({
           onRatioChange={onSplitPaneRatioChange}
           left={
             <div className="flex h-full min-h-0 flex-col gap-2 pr-2">
-              <div className="flex h-9 shrink-0 items-center">
+              <div className="flex h-9 shrink-0 items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   Input
                 </span>
+                <button
+                  type="button"
+                  onClick={() => void handlePaste()}
+                  className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                >
+                  Paste
+                </button>
               </div>
               <LockedInputSurface
                 locked={locked}
@@ -126,6 +139,7 @@ export function ToolShell({
                   theme={theme}
                   readOnly={locked}
                   placeholderText="Type or paste input..."
+                  ariaLabel={`${title} input`}
                 />
               </LockedInputSurface>
             </div>
@@ -156,6 +170,7 @@ export function ToolShell({
                   theme={theme}
                   readOnly
                   placeholderText="Output appears here..."
+                  ariaLabel={`${title} output`}
                 />
               </div>
             </div>

@@ -1,20 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
+import { Busy } from "../../components/Spinner";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
-import { formatInvokeError } from "../../lib/dev-log";
-import type { ToolComponentProps } from "../../lib/tool-types";
 import {
-  formatBytes,
+  engineErrorMessage,
   inspectParquet,
   parquetToCsv,
-  promptSavePath,
-  showInFinder,
-  swapExtension,
-  type ConversionResult,
   type ParquetInspectResult,
   type PreviewTable as PreviewTableData,
-} from "../../lib/tauri";
+} from "../../lib/engine";
+import type { ToolComponentProps } from "../../lib/tool-types";
+import { downloadBlob, outputNameFor } from "../../lib/files";
+import { formatBytes } from "../../lib/files";
+
+interface Conversion {
+  bytes: Uint8Array;
+  outputName: string;
+  rowCount: number;
+  columnCount: number;
+}
 
 function PreviewTable({ table }: { table: PreviewTableData }) {
   if (table.columns.length === 0) return null;
@@ -50,7 +56,7 @@ function PreviewTable({ table }: { table: PreviewTableData }) {
 export function ParquetInspectorTool(_props: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [inspection, setInspection] = useState<ParquetInspectResult | null>(null);
-  const [conversion, setConversion] = useState<ConversionResult | null>(null);
+  const [conversion, setConversion] = useState<Conversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -63,9 +69,9 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
     void (async () => {
       setBusy(true);
       try {
-        setInspection(await inspectParquet(files[0].path));
+        setInspection(await inspectParquet(files[0].file));
       } catch (inspectError) {
-        setError(formatInvokeError(inspectError, "Parquet inspection failed"));
+        setError(engineErrorMessage(inspectError, "Parquet inspection failed"));
       } finally {
         setBusy(false);
       }
@@ -83,28 +89,24 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
 
   const convertToCsv = useCallback(async () => {
     if (!files[0] || !inspection) return;
-    const outputPath = await promptSavePath({
-      title: "Save CSV file",
-      defaultPath: swapExtension(files[0].path, "csv"),
-      extension: "csv",
-      filterName: "CSV",
-    });
-    if (!outputPath) return;
-
+    const outputName = outputNameFor(files[0].file.name, "csv");
     setBusy(true);
     setError(null);
     try {
-      setConversion(
-        await parquetToCsv({
-          inputPath: files[0].path,
-          outputPath,
-          selectColumns: inspection.fields.map((field) => field.name),
-          rowLimit: null,
-          delimiter: "comma",
-        }),
-      );
+      const output = await parquetToCsv(files[0].file, {
+        selectColumns: inspection.fields.map((field) => field.name),
+        rowLimit: null,
+        delimiter: "comma",
+      });
+      downloadBlob(output.bytes, outputName);
+      setConversion({
+        bytes: output.bytes,
+        outputName,
+        rowCount: output.row_count,
+        columnCount: output.column_count,
+      });
     } catch (convertError) {
-      setError(formatInvokeError(convertError, "CSV export failed"));
+      setError(engineErrorMessage(convertError, "CSV export failed"));
     } finally {
       setBusy(false);
     }
@@ -126,7 +128,7 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
         label="Drop Parquet or browse"
       />
 
-      {busy && <p className="text-sm text-[var(--text-muted)]">Inspecting file...</p>}
+      {busy && <Busy label="Inspecting file..." />}
       {error && <ToolError error={{ message: error }} />}
 
       {inspection && (
@@ -169,15 +171,6 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
             >
               Convert to CSV
             </button>
-            {conversion && (
-              <button
-                type="button"
-                onClick={() => void showInFinder(conversion.output_path)}
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-              >
-                Show CSV in Finder
-              </button>
-            )}
           </div>
 
           <section className="space-y-2">
@@ -256,6 +249,17 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">Preview (first 50 rows)</h3>
             <PreviewTable table={inspection.preview} />
           </section>
+
+          {conversion && (
+            <FileToolResult
+              outputName={conversion.outputName}
+              rowCount={conversion.rowCount}
+              columnCount={conversion.columnCount}
+              inputSizeBytes={inspection.file_size_bytes}
+              outputSizeBytes={conversion.bytes.length}
+              onDownload={() => downloadBlob(conversion.bytes, conversion.outputName)}
+            />
+          )}
         </div>
       )}
     </div>
