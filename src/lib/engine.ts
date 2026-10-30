@@ -4,6 +4,7 @@
  * streams merge progress back through a per-request callback.
  */
 import { readFileBytes } from "./files";
+import { track } from "./telemetry";
 
 export interface FieldInfo {
   name: string;
@@ -291,6 +292,14 @@ function getWorker(): Worker {
   return next;
 }
 
+function engineErrorCode(error: unknown): string {
+  if (error && typeof error === "object" && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return "unknown";
+}
+
 function call<T>(
   op: string,
   payload: Record<string, unknown>,
@@ -298,11 +307,21 @@ function call<T>(
   onProgress?: (progress: MergeProgress) => void,
 ): Promise<T> {
   const id = nextId++;
+  const started = performance.now();
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (value: unknown) => void, reject, onProgress });
     const request: WorkerRequest = { id, op, payload };
     getWorker().postMessage(request, transfer);
-  });
+  }).then(
+    (result) => {
+      track("Engine Run", { op, ms: Math.round(performance.now() - started) });
+      return result;
+    },
+    (error: unknown) => {
+      track("Engine Error", { op, code: engineErrorCode(error) });
+      throw error;
+    },
+  );
 }
 
 export function engineErrorMessage(error: unknown, fallback = "Operation failed"): string {
