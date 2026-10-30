@@ -1,5 +1,6 @@
 import { LazyStore } from "./storage";
 import { importJWK, jwtVerify, type JWK, type JWTPayload } from "jose";
+import { track } from "./telemetry";
 import {
   LICENSE_PUBLIC_JWK,
   NUDGE_INTERVAL,
@@ -205,25 +206,31 @@ export async function activateLicense(
   key: string,
   publicJwk: JWK = LICENSE_PUBLIC_JWK,
 ): Promise<LicenseState> {
-  const payload = await verifyLicenseKey(key, publicJwk);
-  const state = await readState();
-  const normalizedKey = normalizeLicenseKeyInput(key);
+  try {
+    const payload = await verifyLicenseKey(key, publicJwk);
+    const state = await readState();
+    const normalizedKey = normalizeLicenseKeyInput(key);
 
-  const hash = await hashLicenseKey(normalizedKey).catch(() => null);
-  if (hash && state.revokedHashes.includes(hash)) {
-    throw new Error("License key has been revoked.");
+    const hash = await hashLicenseKey(normalizedKey).catch(() => null);
+    if (hash && state.revokedHashes.includes(hash)) {
+      throw new Error("License key has been revoked.");
+    }
+
+    const next: LicenseState = {
+      ...state,
+      licensed: true,
+      licenseKey: normalizedKey,
+      licenseEmail: payload.email,
+      licenseType: payload.type,
+    };
+
+    await writeState(next);
+    track("Licence Activated");
+    return next;
+  } catch (error) {
+    track("Licence Failed");
+    throw error;
   }
-
-  const next: LicenseState = {
-    ...state,
-    licensed: true,
-    licenseKey: normalizedKey,
-    licenseEmail: payload.email,
-    licenseType: payload.type,
-  };
-
-  await writeState(next);
-  return next;
 }
 
 export async function deactivateLicense(): Promise<LicenseState> {

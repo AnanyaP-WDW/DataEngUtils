@@ -2,6 +2,7 @@
  * Browser file helpers: path/size formatting, File reads, downloads, and the
  * in-memory size guard used by the file tools.
  */
+import { track } from "./telemetry";
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -132,6 +133,6 @@ export function downloadBlob(bytes: Uint8Array, name: string): void {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
-  // Cookieless Plausible event; sends only the event name, never the filename.
-  window.plausible?.("File Exported");
+  // Sends only the event name, never the filename.
+  track("File Exported");
 }

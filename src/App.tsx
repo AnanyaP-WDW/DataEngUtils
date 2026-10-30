@@ -13,6 +13,7 @@ import {
   type ResolvedThemeMode,
   type ThemeMode,
 } from "./lib/settings";
+import { track } from "./lib/telemetry";
 import { getToolComponent } from "./lib/tool-registry";
 import { filterTools, getToolById } from "./lib/tools";
 
@@ -81,6 +82,7 @@ function AppShell() {
   }, []);
 
   const handleSelectTool = useCallback((toolId: string) => {
+    track("Tool Opened", { tool: toolId });
     setActiveToolId(toolId);
     setPendingInput(undefined);
   }, []);

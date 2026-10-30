@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/react" />
 
+interface ImportMetaEnv {
+  readonly VITE_BUILD_SHA?: string;
+}
+
 declare module "@engine" {
   export function inspect_parquet(name: string, bytes: Uint8Array): unknown;
   export function parquet_schema(name: string, bytes: Uint8Array): unknown;
