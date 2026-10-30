@@ -132,4 +132,6 @@ export function downloadBlob(bytes: Uint8Array, name: string): void {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+  // Cookieless Plausible event; sends only the event name, never the filename.
+  window.plausible?.("File Exported");
 }
