@@ -157,6 +157,43 @@ function AppShell() {
         </main>
       </div>
 
+      <footer className="flex h-7 shrink-0 items-center justify-center gap-1.5 border-t border-[var(--border)] bg-[var(--bg-app)] px-3 text-[11px] text-[var(--text-muted)]">
+        <svg
+          viewBox="0 0 16 16"
+          className="h-3 w-3 shrink-0"
+          aria-hidden="true"
+          fill="none"
+        >
+          <path
+            d="M8 1.75 3.25 3.5v4.25c0 3.1 2.03 5.72 4.75 6.5 2.72-.78 4.75-3.4 4.75-6.5V3.5L8 1.75Z"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="m5.9 8.1 1.45 1.45 2.75-2.9"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span className="truncate">
+          <span className="sm:hidden">100% client-side · Cookieless analytics</span>
+          <span className="hidden sm:inline">
+            100% client-side · Files never leave your device · Anonymous, cookieless analytics
+          </span>
+        </span>
+        <a
+          href="https://dataengutils.com/privacy"
+          target="_blank"
+          rel="noreferrer"
+          className="shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
+        >
+          Privacy
+        </a>
+      </footer>
+
       <SettingsPanel
         open={settingsOpen}
         theme={theme}
