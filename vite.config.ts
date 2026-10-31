@@ -16,7 +16,7 @@ export default defineConfig({
       disable: Boolean(process.env.VITEST),
       registerType: "autoUpdate",
       injectRegister: false,
-      includeAssets: ["apple-touch-icon.svg", "logo.svg", "icons/*.png", "icons/*.ico"],
+      includeAssets: ["apple-touch-icon.png", "logo.svg", "icons/*.png", "icons/*.ico"],
       manifest: {
         name: "DataEngUtils",
         short_name: "DataEngUtils",
