@@ -67,7 +67,7 @@ async function stubRevocation(
 /**
  * Auto fixtures shared by every test:
  * - `externalRequests` fails the test on any off-origin request (privacy),
- *   except the licence revocation check.
+ *   except the licence revocation check and the self-hosted analytics script.
  * - `consoleErrors` fails the test on any console error or uncaught exception.
  */
 export const test = base.extend<Guards>({
@@ -80,13 +80,16 @@ export const test = base.extend<Guards>({
         const url = new URL(request.url());
         if (url.protocol !== "http:" && url.protocol !== "https:") return;
         if (url.origin === origin) return;
-        // The only allowed cross-origin call is the revocation check.
+        // Allowed: the revocation check and the self-hosted analytics script.
         if (request.url() === REVOCATION_ENDPOINT) return;
+        if (url.origin === "https://plausible.ananyapathak.xyz") return;
         requests.push(request.url());
       });
 
       await use(requests);
-      expect(requests, "app must only call the licence endpoint").toEqual([]);
+      expect(requests, "app must only call the licence and analytics endpoints").toEqual(
+        [],
+      );
     },
     { auto: true },
   ],

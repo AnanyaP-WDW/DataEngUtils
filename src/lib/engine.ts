@@ -102,6 +102,7 @@ export type Op = "eq" | "ne" | "lt" | "le" | "gt" | "ge";
 
 export type Literal =
   | { kind: "int"; value: number }
+  | { kind: "int_string"; value: string }
   | { kind: "float"; value: number }
   | { kind: "str"; value: string }
   | { kind: "bool"; value: boolean }
