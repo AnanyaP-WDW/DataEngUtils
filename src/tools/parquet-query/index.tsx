@@ -17,6 +17,7 @@ import {
 } from "../../lib/engine";
 import {
   buildFilter,
+  filterConditionsError,
   type FilterCondition,
   type FilterMode,
 } from "../../lib/filter";
@@ -109,6 +110,12 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
       setResult(null);
       return;
     }
+    const problem = filterConditionsError(conditions, fields);
+    if (problem) {
+      setError(problem);
+      setResult(null);
+      return;
+    }
     setBusy(true);
     setError(null);
     cancelled.current = false;
@@ -123,11 +130,16 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
     } finally {
       setBusy(false);
     }
-  }, [currentQuery, files, selectedColumnList]);
+  }, [conditions, currentQuery, fields, files, selectedColumnList]);
 
   const exportAs = useCallback(
     async (format: ExportFormat) => {
       if (!files[0]) return;
+      const problem = filterConditionsError(conditions, fields);
+      if (problem) {
+        setError(problem);
+        return;
+      }
       setExporting(format);
       setError(null);
       try {
@@ -139,7 +151,7 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
         setExporting(null);
       }
     },
-    [currentQuery, files],
+    [conditions, currentQuery, fields, files],
   );
 
   return (

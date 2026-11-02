@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { FieldInfo } from "./engine";
-import { buildFilter, isComparable, literalFor, opsFor } from "./filter";
+import {
+  buildFilter,
+  filterConditionsError,
+  isComparable,
+  literalFor,
+  literalText,
+  opsFor,
+} from "./filter";
 
 const fields: FieldInfo[] = [
   { name: "id", dtype: "i64", nullable: true },
@@ -47,6 +54,37 @@ describe("filter builder helpers", () => {
         { type: "cmp", column: "name", op: "ne", value: { kind: "str", value: "Bob" } },
       ],
     });
+  });
+
+  it("keeps integers exact outside the safe number range", () => {
+    expect(literalFor("i64", "9007199254740993")).toEqual({
+      kind: "int_string",
+      value: "9007199254740993",
+    });
+    expect(literalText({ kind: "int_string", value: "9007199254740993" })).toBe(
+      "9007199254740993",
+    );
+  });
+
+  it("rejects values the engine would coerce", () => {
+    expect(
+      filterConditionsError([{ column: "id", op: "eq", value: "" }], fields),
+    ).toMatch(/Enter a value/);
+    expect(
+      filterConditionsError([{ column: "id", op: "eq", value: "30.9" }], fields),
+    ).toMatch(/whole number/);
+    expect(
+      filterConditionsError(
+        [{ column: "id", op: "eq", value: "9223372036854775808" }],
+        fields,
+      ),
+    ).toMatch(/outside the 64-bit integer range/);
+    expect(
+      filterConditionsError(
+        [{ column: "id", op: "eq", value: "9007199254740993" }],
+        fields,
+      ),
+    ).toBeNull();
   });
 
   it("only treats comparable dtypes as filterable", () => {

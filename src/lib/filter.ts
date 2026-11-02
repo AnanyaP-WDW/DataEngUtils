@@ -9,6 +9,12 @@ export interface FilterCondition {
 export type FilterMode = "and" | "or";
 
 const NUMERIC = /^[uif]\d+$/;
+const INT64_MIN = -(2n ** 63n);
+const INT64_MAX = 2n ** 63n - 1n;
+
+export function isIntegerDtype(dtype: string): boolean {
+  return /^[ui]\d+$/.test(dtype);
+}
 
 /** Which parquet dtypes the engine can compare. */
 export function isComparable(dtype: string): boolean {
@@ -23,13 +29,47 @@ export function opsFor(dtype: string): Op[] {
 export function literalFor(dtype: string, value: string): Literal {
   if (dtype === "bool") return { kind: "bool", value: value === "true" };
   if (NUMERIC.test(dtype)) {
-    const parsed = Number(value);
-    if (Number.isNaN(parsed)) return { kind: "str", value };
-    return dtype.startsWith("f")
-      ? { kind: "float", value: parsed }
-      : { kind: "int", value: Math.trunc(parsed) };
+    const text = value.trim();
+    const parsed = Number(text);
+    if (dtype.startsWith("f")) {
+      return Number.isFinite(parsed)
+        ? { kind: "float", value: parsed }
+        : { kind: "str", value: text };
+    }
+    return Number.isSafeInteger(parsed)
+      ? { kind: "int", value: parsed }
+      : { kind: "int_string", value: text };
   }
   return { kind: "str", value };
+}
+
+/** Reject values the engine would silently coerce or misread. */
+export function filterConditionsError(
+  conditions: FilterCondition[],
+  fields: FieldInfo[],
+): string | null {
+  const byName = new Map(fields.map((field) => [field.name, field]));
+  for (const condition of conditions) {
+    if (!condition.column) continue;
+    const dtype = byName.get(condition.column)?.dtype ?? "str";
+    if (!NUMERIC.test(dtype)) continue;
+    const value = condition.value.trim();
+    if (!value) return `Enter a value for "${condition.column}".`;
+    if (dtype.startsWith("f")) {
+      if (!Number.isFinite(Number(value))) {
+        return `Enter a number for "${condition.column}".`;
+      }
+      continue;
+    }
+    if (!/^-?\d+$/.test(value)) {
+      return `Enter a whole number for "${condition.column}".`;
+    }
+    const parsed = BigInt(value);
+    if (parsed < INT64_MIN || parsed > INT64_MAX) {
+      return `"${condition.column}" is outside the 64-bit integer range.`;
+    }
+  }
+  return null;
 }
 
 /** Turn the builder's flat conditions into the engine's nested Filter IR. */
@@ -76,5 +116,6 @@ export function describeFilter(filter: Filter): string {
 export function literalText(literal: Literal): string {
   if (literal.kind === "null") return "NULL";
   if (literal.kind === "str") return `"${literal.value}"`;
+  if (literal.kind === "int_string") return literal.value;
   return String(literal.value);
 }

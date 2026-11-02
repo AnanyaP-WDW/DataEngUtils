@@ -15,6 +15,7 @@ import {
 import {
   buildFilter,
   describeFilter,
+  filterConditionsError,
   type FilterCondition,
   type FilterMode,
 } from "../../lib/filter";
@@ -79,6 +80,12 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
 
   const explain = useCallback(async () => {
     if (!files[0]) return;
+    const problem = filterConditionsError(conditions, fields);
+    if (problem) {
+      setError(problem);
+      setResult(null);
+      return;
+    }
     const filter = buildFilter(conditions, mode, fields);
     if (!filter) {
       setError("Add at least one filter condition.");
@@ -98,6 +105,11 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
       setBusy(false);
     }
   }, [conditions, fields, files, mode]);
+
+  useEffect(() => {
+    setResult(null);
+    setFilterSummary(null);
+  }, [conditions, mode]);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4">
@@ -151,13 +163,13 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
                 {result.pruned} of {result.row_groups.length} row groups
               </span>{" "}
               can be skipped by{" "}
-              <span className="font-mono text-[var(--text-secondary)]">
+              <span className="break-words font-mono text-[var(--text-secondary)]">
                 {filterSummary}
               </span>
             </p>
             {!result.has_statistics && (
               <p className="mt-1 text-xs text-[var(--warning)]">
-                This file has no column statistics — pruning is not possible.
+                No statistics are available for the filtered columns — pruning is not possible.
               </p>
             )}
           </div>
@@ -169,11 +181,11 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
             <table className="min-w-full border-collapse text-left text-xs">
               <thead className="sticky top-0 bg-[var(--bg-elevated)] text-[var(--text-muted)]">
                 <tr>
-                  <th className="px-3 py-2">#</th>
-                  <th className="px-3 py-2">Rows</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Reason</th>
-                  <th className="px-3 py-2">Stats</th>
+                  <th scope="col" className="px-3 py-2">#</th>
+                  <th scope="col" className="px-3 py-2">Rows</th>
+                  <th scope="col" className="px-3 py-2">Status</th>
+                  <th scope="col" className="px-3 py-2">Reason</th>
+                  <th scope="col" className="px-3 py-2">Stats</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,7 +199,10 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
                     <td className="px-3 py-2 text-[var(--text-secondary)]">
                       {group.reason}
                     </td>
-                    <td className="max-w-96 truncate px-3 py-2 font-mono text-[var(--text-muted)]">
+                    <td
+                      className="max-w-96 truncate px-3 py-2 font-mono text-[var(--text-muted)]"
+                      title={statsText(group)}
+                    >
                       {statsText(group)}
                     </td>
                   </tr>
