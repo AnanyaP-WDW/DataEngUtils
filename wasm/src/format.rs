@@ -5,7 +5,7 @@ use arrow_array::types::{
 };
 use arrow_array::Array;
 use arrow_schema::{DataType, TimeUnit};
-use parquet::basic::Compression;
+use parquet::basic::{Compression, LogicalType};
 use parquet::file::statistics::Statistics;
 
 /// Map an arrow type to the display label the Polars-based UI used, so schema
@@ -154,11 +154,24 @@ pub fn format_bytes(bytes: &[u8]) -> String {
     }
 }
 
-pub fn stats_min_max(stats: &Statistics) -> (Option<String>, Option<String>) {
+pub fn stats_min_max(
+    stats: &Statistics,
+    logical: Option<&LogicalType>,
+) -> (Option<String>, Option<String>) {
     match stats {
         Statistics::Boolean(s) => num(s.min_opt(), s.max_opt(), |v| v.to_string()),
-        Statistics::Int32(s) => num(s.min_opt(), s.max_opt(), |v| v.to_string()),
-        Statistics::Int64(s) => num(s.min_opt(), s.max_opt(), |v| v.to_string()),
+        Statistics::Int32(s) => match logical {
+            Some(LogicalType::Integer(int)) if !int.is_signed && int.bit_width == 32 => {
+                num(s.min_opt(), s.max_opt(), |v| (*v as u32).to_string())
+            }
+            _ => num(s.min_opt(), s.max_opt(), |v| v.to_string()),
+        },
+        Statistics::Int64(s) => match logical {
+            Some(LogicalType::Integer(int)) if !int.is_signed && int.bit_width == 64 => {
+                num(s.min_opt(), s.max_opt(), |v| (*v as u64).to_string())
+            }
+            _ => num(s.min_opt(), s.max_opt(), |v| v.to_string()),
+        },
         Statistics::Int96(s) => num(s.min_opt(), s.max_opt(), |v| format!("{v:?}")),
         Statistics::Float(s) => num(s.min_opt(), s.max_opt(), |v| v.to_string()),
         Statistics::Double(s) => num(s.min_opt(), s.max_opt(), |v| v.to_string()),

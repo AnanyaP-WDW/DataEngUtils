@@ -7,6 +7,7 @@ use arrow_ord::cmp::{eq, gt, gt_eq, lt, lt_eq, neq};
 use arrow_schema::{DataType, SchemaRef};
 use arrow_select::concat::concat_batches;
 use arrow_select::filter::filter_record_batch;
+use parquet::basic::LogicalType;
 use parquet::file::metadata::RowGroupMetaData;
 use parquet::file::statistics::Statistics;
 use serde::{Deserialize, Serialize};
@@ -59,6 +60,8 @@ pub enum Op {
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum Literal {
     Int(i64),
+    /// Integers above JS's safe range arrive as decimal text so they stay exact.
+    IntString(String),
     Float(f64),
     Str(String),
     Bool(bool),
@@ -103,13 +106,18 @@ fn comparison(array: &ArrayRef, op: Op, literal: &Literal) -> EngineResult<Boole
     let dtype = array.data_type();
 
     if dtype.is_numeric() {
-        if let Literal::Int(value) = literal {
+        let int_value = match literal {
+            Literal::Int(value) => Some(*value),
+            Literal::IntString(raw) => raw.parse::<i64>().ok(),
+            _ => None,
+        };
+        if let Some(value) = int_value {
             let lhs = if dtype == &DataType::Int64 {
                 array.clone()
             } else {
                 cast(array, &DataType::Int64).map_err(|error| err("query-cast", error))?
             };
-            return apply_op(op, lhs.as_ref(), &Scalar::new(Int64Array::from_value(*value, 1)));
+            return apply_op(op, lhs.as_ref(), &Scalar::new(Int64Array::from_value(value, 1)));
         }
         let value = match literal {
             Literal::Float(value) => *value,
@@ -402,17 +410,28 @@ pub fn prune_row_groups(bytes: &[u8], filter: &Filter) -> EngineResult<PruneResu
                     .columns()
                     .iter()
                     .find(|chunk| chunk.column_path().parts().first().map(String::as_str) == Some(name.as_str()));
-                match chunk.and_then(|chunk| chunk.statistics()) {
-                    Some(statistics) => {
-                        has_statistics = true;
-                        let (min, max) = stats_min_max(statistics);
-                        FilterColumnStat {
-                            name: name.clone(),
-                            min,
-                            max,
-                            null_count: stats_null_count(statistics).map(|value| value as i64),
+                match chunk {
+                    Some(chunk) => match chunk.statistics() {
+                        Some(statistics) => {
+                            has_statistics = true;
+                            let (min, max) = stats_min_max(
+                                statistics,
+                                chunk.column_descr().logical_type_ref(),
+                            );
+                            FilterColumnStat {
+                                name: name.clone(),
+                                min,
+                                max,
+                                null_count: stats_null_count(statistics).map(|value| value as i64),
+                            }
                         }
-                    }
+                        None => FilterColumnStat {
+                            name: name.clone(),
+                            min: None,
+                            max: None,
+                            null_count: None,
+                        },
+                    },
                     None => FilterColumnStat {
                         name: name.clone(),
                         min: None,
@@ -466,38 +485,60 @@ fn filter_columns(filter: &Filter) -> Vec<String> {
 }
 
 enum Bounds {
-    I64(i64, i64),
-    F64(f64, f64),
+    Int(i128, i128),
+    Float(f64, f64),
     Bytes(Vec<u8>, Vec<u8>),
 }
 
-fn bounds(stats: &Statistics) -> Option<Bounds> {
-    match stats {
-        Statistics::Int32(s) => match (s.min_opt(), s.max_opt()) {
-            (Some(min), Some(max)) => Some(Bounds::I64(*min as i64, *max as i64)),
-            _ => None,
-        },
-        Statistics::Int64(s) => match (s.min_opt(), s.max_opt()) {
-            (Some(min), Some(max)) => Some(Bounds::I64(*min, *max)),
-            _ => None,
-        },
-        Statistics::Float(s) => match (s.min_opt(), s.max_opt()) {
-            (Some(min), Some(max)) => Some(Bounds::F64(*min as f64, *max as f64)),
-            _ => None,
-        },
-        Statistics::Double(s) => match (s.min_opt(), s.max_opt()) {
-            (Some(min), Some(max)) => Some(Bounds::F64(*min, *max)),
-            _ => None,
-        },
-        Statistics::ByteArray(s) => match (s.min_opt(), s.max_opt()) {
-            (Some(min), Some(max)) => Some(Bounds::Bytes(min.data().to_vec(), max.data().to_vec())),
-            _ => None,
-        },
-        Statistics::FixedLenByteArray(s) => match (s.min_opt(), s.max_opt()) {
-            (Some(min), Some(max)) => Some(Bounds::Bytes(min.data().to_vec(), max.data().to_vec())),
-            _ => None,
-        },
-        Statistics::Boolean(_) | Statistics::Int96(_) => None,
+fn is_unsigned(logical: Option<&LogicalType>, bit_width: i8) -> bool {
+    matches!(
+        logical,
+        Some(LogicalType::Integer(int)) if !int.is_signed && int.bit_width == bit_width
+    )
+}
+
+fn bounds(stats: &Statistics, logical: Option<&LogicalType>) -> Option<Bounds> {
+    let bounds = match stats {
+        Statistics::Int32(s) => {
+            let (min, max) = (s.min_opt()?, s.max_opt()?);
+            if is_unsigned(logical, 32) {
+                Bounds::Int(*min as u32 as i128, *max as u32 as i128)
+            } else {
+                Bounds::Int(*min as i128, *max as i128)
+            }
+        }
+        Statistics::Int64(s) => {
+            let (min, max) = (s.min_opt()?, s.max_opt()?);
+            if is_unsigned(logical, 64) {
+                Bounds::Int(*min as u64 as i128, *max as u64 as i128)
+            } else {
+                Bounds::Int(*min as i128, *max as i128)
+            }
+        }
+        Statistics::Float(s) => Bounds::Float(*s.min_opt()? as f64, *s.max_opt()? as f64),
+        Statistics::Double(s) => Bounds::Float(*s.min_opt()?, *s.max_opt()?),
+        Statistics::ByteArray(s) => {
+            // Truncated stats are only safe if the writer widened the max;
+            // requiring exact bounds keeps pruning conservative.
+            if !(s.min_is_exact() && s.max_is_exact()) {
+                return None;
+            }
+            Bounds::Bytes(s.min_opt()?.data().to_vec(), s.max_opt()?.data().to_vec())
+        }
+        Statistics::FixedLenByteArray(s) => {
+            if !(s.min_is_exact() && s.max_is_exact()) {
+                return None;
+            }
+            Bounds::Bytes(s.min_opt()?.data().to_vec(), s.max_opt()?.data().to_vec())
+        }
+        Statistics::Boolean(_) | Statistics::Int96(_) => return None,
+    };
+
+    match &bounds {
+        Bounds::Int(min, max) if min > max => None,
+        Bounds::Float(min, max) if min.is_nan() || max.is_nan() || min > max => None,
+        Bounds::Bytes(min, max) if min > max => None,
+        _ => Some(bounds),
     }
 }
 
@@ -513,7 +554,12 @@ fn can_match_group(group: &RowGroupMetaData, filter: &Filter) -> (bool, String) 
             let Some(statistics) = chunk.statistics() else {
                 return (true, "no statistics".to_string());
             };
-            match cmp_can_match(statistics, *op, value) {
+            match cmp_can_match(
+                statistics,
+                chunk.column_descr().logical_type_ref(),
+                *op,
+                value,
+            ) {
                 Some(true) => (true, "within range".to_string()),
                 Some(false) => (false, "outside range".to_string()),
                 None => (true, "range unknown".to_string()),
@@ -560,34 +606,59 @@ fn can_match_group(group: &RowGroupMetaData, filter: &Filter) -> (bool, String) 
     }
 }
 
-fn cmp_can_match(stats: &Statistics, op: Op, literal: &Literal) -> Option<bool> {
-    let bounds = bounds(stats)?;
-    let (min, max, value) = match (&bounds, literal) {
-        (Bounds::I64(min, max), Literal::Int(value)) => (*min as f64, *max as f64, *value as f64),
-        (Bounds::F64(min, max), Literal::Float(value)) => (*min, *max, *value),
-        (Bounds::F64(min, max), Literal::Int(value)) => (*min, *max, *value as f64),
-        (Bounds::Bytes(min, max), Literal::Str(value)) => {
-            let value = value.as_bytes();
-            let no_match = match op {
-                Op::Eq => value < min.as_slice() || value > max.as_slice(),
-                Op::Ne => false,
-                Op::Gt => max.as_slice() <= value,
-                Op::Ge => max.as_slice() < value,
-                Op::Lt => min.as_slice() >= value,
-                Op::Le => min.as_slice() > value,
-            };
-            return Some(!no_match);
-        }
-        _ => return None,
-    };
-
-    let no_match = match op {
+fn int_no_match(op: Op, min: i128, max: i128, value: i128) -> bool {
+    match op {
         Op::Eq => value < min || value > max,
         Op::Ne => false,
         Op::Gt => max <= value,
         Op::Ge => max < value,
         Op::Lt => min >= value,
         Op::Le => min > value,
+    }
+}
+
+fn float_no_match(op: Op, min: f64, max: f64, value: f64) -> bool {
+    match op {
+        Op::Eq => value < min || value > max,
+        Op::Ne => false,
+        Op::Gt => max <= value,
+        Op::Ge => max < value,
+        Op::Lt => min >= value,
+        Op::Le => min > value,
+    }
+}
+
+fn cmp_can_match(
+    stats: &Statistics,
+    logical: Option<&LogicalType>,
+    op: Op,
+    literal: &Literal,
+) -> Option<bool> {
+    let bounds = bounds(stats, logical)?;
+    let no_match = match (&bounds, literal) {
+        (Bounds::Int(min, max), Literal::Int(value)) => int_no_match(op, *min, *max, *value as i128),
+        (Bounds::Int(min, max), Literal::IntString(raw)) => {
+            int_no_match(op, *min, *max, raw.parse::<i128>().ok()?)
+        }
+        (Bounds::Float(min, max), Literal::Float(value)) => float_no_match(op, *min, *max, *value),
+        (Bounds::Float(min, max), Literal::Int(value)) => {
+            float_no_match(op, *min, *max, *value as f64)
+        }
+        (Bounds::Float(min, max), Literal::IntString(raw)) => {
+            float_no_match(op, *min, *max, raw.parse::<i128>().ok()? as f64)
+        }
+        (Bounds::Bytes(min, max), Literal::Str(value)) => {
+            let value = value.as_bytes();
+            match op {
+                Op::Eq => value < min.as_slice() || value > max.as_slice(),
+                Op::Ne => false,
+                Op::Gt => max.as_slice() <= value,
+                Op::Ge => max.as_slice() < value,
+                Op::Lt => min.as_slice() >= value,
+                Op::Le => min.as_slice() > value,
+            }
+        }
+        _ => return None,
     };
     Some(!no_match)
 }

@@ -181,7 +181,8 @@ fn column_stats(
                     null_count += count as i64;
                     saw_null_count = true;
                 }
-                let (chunk_min, chunk_max) = stats_min_max(stats);
+                let (chunk_min, chunk_max) =
+                    stats_min_max(stats, chunk.column_descr().logical_type_ref());
                 if min.is_none() {
                     min = chunk_min;
                 }

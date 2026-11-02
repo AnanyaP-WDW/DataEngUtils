@@ -1,6 +1,7 @@
 import type { FieldInfo, Op } from "../lib/engine";
 import {
   isComparable,
+  isIntegerDtype,
   opsFor,
   type FilterCondition,
   type FilterMode,
@@ -126,7 +127,13 @@ export function FilterBuilder({
                 value={condition.value}
                 onChange={(event) => update(index, { value: event.target.value })}
                 placeholder="value"
-                inputMode={dtype.startsWith("f") || /^[ui]\d+$/.test(dtype) ? "decimal" : "text"}
+                inputMode={
+                  dtype.startsWith("f")
+                    ? "decimal"
+                    : isIntegerDtype(dtype)
+                      ? "numeric"
+                      : "text"
+                }
                 className={`${selectClass} w-32`}
               />
             )}
