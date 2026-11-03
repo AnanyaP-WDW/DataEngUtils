@@ -5,6 +5,7 @@ import { LicenseNudge } from "./components/LicenseNudge";
 import { PwaUpdater } from "./components/PwaUpdater";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Sidebar } from "./components/Sidebar";
+import { useToolTimeTelemetry } from "./hooks/useToolTimeTelemetry";
 import { LicenseProvider, useLicense } from "./lib/license-context";
 import {
   applyTheme,
@@ -28,6 +29,8 @@ function AppShell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [ready, setReady] = useState(false);
+
+  useToolTimeTelemetry(activeToolId);
 
   useEffect(() => {
     void (async () => {

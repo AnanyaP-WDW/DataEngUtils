@@ -4,29 +4,73 @@ export type TelemetryEvent =
   | "Engine Run"
   | "Engine Error"
   | "File Exported"
+  | "Tool Time"
   | "Licence Activated"
   | "Licence Failed";
 
+export type DurationBucket = "0-10s" | "10-30s" | "30-60s" | "1-5m" | "5m+";
+
 type Props = Record<string, string | number | boolean>;
 
-/**
- * Props must be ids, codes or durations. Never pass file names, column names,
- * SQL, error messages, emails or licence keys.
- */
-export function track(event: TelemetryEvent, props?: Props): void {
-  if (typeof window === "undefined" || !window.plausible) return;
+const ANALYTICS_DOMAIN = "app.dataengutils.com";
+const ANALYTICS_ENDPOINT = "https://plausible.ananyapathak.xyz/api/event";
 
+export function durationBucket(ms: number): DurationBucket {
+  if (ms < 10_000) return "0-10s";
+  if (ms < 30_000) return "10-30s";
+  if (ms < 60_000) return "30-60s";
+  if (ms < 5 * 60_000) return "1-5m";
+  return "5m+";
+}
+
+function analytics(): Window["plausible"] | null {
+  if (typeof window === "undefined" || typeof window.plausible !== "function") {
+    return null;
+  }
   const nav = typeof navigator === "undefined" ? undefined : navigator;
   if (
     nav?.doNotTrack === "1" ||
     (nav as (Navigator & { globalPrivacyControl?: boolean }) | undefined)
       ?.globalPrivacyControl
   ) {
-    return;
+    return null;
   }
+  return window.plausible;
+}
 
+function propsWithBuild(props?: Props): Props {
   const build = import.meta.env.VITE_BUILD_SHA;
-  window.plausible(event, {
-    props: { ...props, ...(build ? { v: build.slice(0, 7) } : {}) },
-  });
+  return { ...props, ...(build ? { v: build.slice(0, 7) } : {}) };
+}
+
+/**
+ * Props must be ids, codes or durations. Never pass file names, column names,
+ * SQL, error messages, emails or licence keys.
+ */
+export function track(event: TelemetryEvent, props?: Props): void {
+  const plausible = analytics();
+  if (!plausible) return;
+  plausible(event, { props: propsWithBuild(props) });
+}
+
+/** Beacon variant for page-hide, where the script's XHR can be cancelled. */
+export function trackBeacon(event: TelemetryEvent, props?: Props): void {
+  const plausible = analytics();
+  if (!plausible) return;
+  if (window.location.hostname !== ANALYTICS_DOMAIN) return;
+
+  const payload = {
+    n: event,
+    u: window.location.href,
+    d: ANALYTICS_DOMAIN,
+    p: propsWithBuild(props),
+    h: 1,
+  };
+  const body = new Blob([JSON.stringify(payload)], { type: "application/json" });
+  if (
+    typeof navigator.sendBeacon !== "function" ||
+    !navigator.sendBeacon(ANALYTICS_ENDPOINT, body)
+  ) {
+    plausible(event, { props: propsWithBuild(props) });
+  }
 }
