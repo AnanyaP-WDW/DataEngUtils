@@ -4,7 +4,7 @@
 // Tests use a separate, committed test key (see src/test/license-keys.ts).
 export const LICENSE_PUBLIC_JWK = {
   crv: "Ed25519",
-  x: "i0how_gM_4wyniyWFvF5xU2yBnFGcxcLW8FdbN068-s",
+  x: "1gC3qsDopBff6uCrpZWwy0NfP50qmrmSByOJPgD_ih8",
   kty: "OKP",
   alg: "EdDSA",
 } as const;
