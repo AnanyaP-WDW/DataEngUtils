@@ -10,6 +10,12 @@ test("loads the app shell without external requests", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("shows the build version in settings", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await expect(page.getByText(/^DataEngUtils v\d+\.\d+\.\d+/)).toBeVisible();
+});
+
 test("runs a tool end to end in the browser", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "JSON Format / Validate" }).click();

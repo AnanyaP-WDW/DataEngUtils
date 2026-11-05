@@ -3,6 +3,7 @@ import { PRICING_URL } from "../lib/license/constants";
 import { DEV_LICENSE_RESET_CLICKS } from "../lib/dev-reset";
 import { useLicense } from "../lib/license-context";
 import type { ThemeMode } from "../lib/settings";
+import { VERSION_LABEL } from "../lib/version";
 
 interface SettingsPanelProps {
   open: boolean;
@@ -184,6 +185,15 @@ export function SettingsPanel({
             <p className="text-sm text-[var(--text-muted)]">
               Default SQL dialect, indentation, and other tool preferences will
               live here.
+            </p>
+          </section>
+
+          <section>
+            <h3 className="mb-2 text-sm font-medium text-[var(--text-primary)]">
+              About
+            </h3>
+            <p className="text-sm text-[var(--text-muted)]">
+              DataEngUtils {VERSION_LABEL}
             </p>
           </section>
         </div>

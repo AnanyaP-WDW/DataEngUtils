@@ -17,6 +17,7 @@ import {
 import { track } from "./lib/telemetry";
 import { getToolComponent } from "./lib/tool-registry";
 import { filterTools, getToolById } from "./lib/tools";
+import { VERSION_LABEL } from "./lib/version";
 
 function AppShell() {
   const { state: licenseState } = useLicense();
@@ -195,6 +196,9 @@ function AppShell() {
         >
           Privacy
         </a>
+        <span className="hidden shrink-0 tabular-nums sm:inline" title={`Build ${VERSION_LABEL}`}>
+          {VERSION_LABEL}
+        </span>
       </footer>
 
       <SettingsPanel

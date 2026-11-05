@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -6,6 +7,9 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const { version: appVersion } = JSON.parse(
+  readFileSync(path.join(rootDir, "package.json"), "utf8"),
+) as { version: string };
 
 export default defineConfig({
   plugins: [
@@ -14,7 +18,8 @@ export default defineConfig({
     VitePWA({
       // Disabled under Vitest; the service worker is a production concern.
       disable: Boolean(process.env.VITEST),
-      registerType: "autoUpdate",
+      // Prompt instead of auto-reload: a reload would discard in-progress tool state.
+      registerType: "prompt",
       injectRegister: false,
       includeAssets: ["apple-touch-icon.png", "logo.svg", "icons/*.png", "icons/*.ico"],
       manifest: {
@@ -49,6 +54,9 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   build: {
     // No inline module-preload polyfill: it would violate `script-src 'self'`.
     modulePreload: { polyfill: false },
