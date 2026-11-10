@@ -31,6 +31,8 @@ const LIMIT_OPTIONS = [
   { value: "10000", label: "First 10,000" },
 ];
 
+const PREVIEW_LIMIT = 100;
+
 type ExportFormat = "csv" | "parquet" | "json";
 
 export function ParquetQueryTool(_props: ToolComponentProps) {
@@ -44,6 +46,7 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
   const [mode, setMode] = useState<FilterMode>("and");
   const [limit, setLimit] = useState("all");
   const [result, setResult] = useState<QueryResult | null>(null);
+  const [isPreview, setIsPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
@@ -61,6 +64,7 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
     setFields([]);
     setSelectedColumns(new Set());
     setResult(null);
+    setIsPreview(false);
     setError(null);
     if (!files[0]) return;
 
@@ -103,34 +107,49 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
     [conditions, fields, limit, mode, selectedColumnList],
   );
 
-  const run = useCallback(async () => {
-    if (!files[0]) return;
-    if (selectedColumnList.length === 0) {
-      setError("Select at least one column.");
-      setResult(null);
-      return;
-    }
-    const problem = filterConditionsError(conditions, fields);
-    if (problem) {
-      setError(problem);
-      setResult(null);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    cancelled.current = false;
-    try {
-      const next = await queryParquet(files[0].file, currentQuery());
-      if (cancelled.current) return;
-      setResult(next);
-    } catch (queryError) {
-      if (cancelled.current) return;
-      setError(engineErrorMessage(queryError, "Query failed"));
-      setResult(null);
-    } finally {
-      setBusy(false);
-    }
-  }, [conditions, currentQuery, fields, files, selectedColumnList]);
+  useEffect(() => {
+    setResult(null);
+    setIsPreview(false);
+  }, [conditions, limit, mode, selectedColumnList]);
+
+  const run = useCallback(
+    async (preview: boolean) => {
+      if (!files[0]) return;
+      if (selectedColumnList.length === 0) {
+        setError("Select at least one column.");
+        setResult(null);
+        setIsPreview(false);
+        return;
+      }
+      const problem = filterConditionsError(conditions, fields);
+      if (problem) {
+        setError(problem);
+        setResult(null);
+        setIsPreview(false);
+        return;
+      }
+      const query = preview
+        ? { ...currentQuery(), limit: PREVIEW_LIMIT }
+        : currentQuery();
+      setBusy(true);
+      setError(null);
+      cancelled.current = false;
+      try {
+        const next = await queryParquet(files[0].file, query);
+        if (cancelled.current) return;
+        setResult(next);
+        setIsPreview(preview);
+      } catch (queryError) {
+        if (cancelled.current) return;
+        setError(engineErrorMessage(queryError, preview ? "Preview failed" : "Query failed"));
+        setResult(null);
+        setIsPreview(false);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [conditions, currentQuery, fields, files, selectedColumnList],
+  );
 
   const exportAs = useCallback(
     async (format: ExportFormat) => {
@@ -210,7 +229,15 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
             <button
               type="button"
               disabled={busy || selectedColumnList.length === 0}
-              onClick={() => void run()}
+              onClick={() => void run(true)}
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+            >
+              Preview first {PREVIEW_LIMIT}
+            </button>
+            <button
+              type="button"
+              disabled={busy || selectedColumnList.length === 0}
+              onClick={() => void run(false)}
               className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {busy ? "Running..." : "Run query"}
@@ -226,30 +253,37 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-[var(--text-secondary)]">
+              {isPreview && "Preview · "}
               Showing {result.rows.length.toLocaleString()} of{" "}
               {result.returned_rows.toLocaleString()} rows ·{" "}
               {result.matched_rows.toLocaleString()} matched of{" "}
               {result.total_rows.toLocaleString()} total
             </p>
-            <div className="flex flex-wrap gap-2">
-              {(["csv", "parquet", "json"] as ExportFormat[]).map((format) => (
-                <button
-                  key={format}
-                  type="button"
-                  disabled={exporting !== null}
-                  onClick={() => void exportAs(format)}
-                  className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                >
-                  {exporting === format ? "Exporting..." : `Export ${format.toUpperCase()}`}
-                </button>
-              ))}
-            </div>
+            {!isPreview && (
+              <div className="flex flex-wrap gap-2">
+                {(["csv", "parquet", "json"] as ExportFormat[]).map((format) => (
+                  <button
+                    key={format}
+                    type="button"
+                    disabled={exporting !== null}
+                    onClick={() => void exportAs(format)}
+                    className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                  >
+                    {exporting === format ? "Exporting..." : `Export ${format.toUpperCase()}`}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {result.rows.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)]">No rows match the filter.</p>
           ) : (
-            <ResultsTable columns={result.columns} rows={result.rows} />
+            <ResultsTable
+              columns={result.columns}
+              rows={result.rows}
+              ariaLabel={isPreview ? "Preview of filtered rows" : "Query results"}
+            />
           )}
         </div>
       )}
