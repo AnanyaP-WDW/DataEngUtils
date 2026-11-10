@@ -54,6 +54,13 @@ test("parquet query filters, projects, and exports", async ({ page }) => {
   await page.getByLabel("Column 1").selectOption("age");
   await page.getByLabel("Operator 1").selectOption("gt");
   await page.getByLabel("Value 1").fill("30");
+
+  // Preview shows the filtered head without exposing exports.
+  await page.getByRole("button", { name: "Preview first 100" }).click();
+  await expect(page.getByText(/Preview ·/)).toBeVisible();
+  await expect(page.getByText(/2 matched of 5 total/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
+
   await page.getByRole("button", { name: "Run query" }).click();
 
   await expect(page.getByText(/2 matched of 5 total/)).toBeVisible();
