@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+wasm/target
+wasm/pkg
+test-results
+playwright-report
+screenshots
+e2e
+*.mov
+*.zip
