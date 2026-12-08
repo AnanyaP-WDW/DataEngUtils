@@ -101,6 +101,14 @@ export async function readClipboardText(): Promise<string> {
   }
 }
 
+export async function writeClipboardText(text: string): Promise<void> {
+  if (!text) return;
+  if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+    return;
+  }
+  await navigator.clipboard.writeText(text);
+}
+
 export function clipboardFingerprint(content: string): string {
   return content.trim();
 }

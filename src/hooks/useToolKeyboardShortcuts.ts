@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useLicense } from "../lib/license-context";
+import { writeClipboardText } from "../lib/clipboard";
 
 interface UseToolKeyboardShortcutsOptions {
   output: string;
@@ -28,7 +28,6 @@ export function useToolKeyboardShortcuts({
   enabled = true,
 }: UseToolKeyboardShortcutsOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { copyOutput } = useLicense();
 
   useEffect(() => {
     if (!enabled) return;
@@ -59,7 +58,7 @@ export function useToolKeyboardShortcuts({
         if (inputFocused && hasSelection) return;
 
         event.preventDefault();
-        void copyOutput(output);
+        void writeClipboardText(output);
       }
     };
 
@@ -67,7 +66,7 @@ export function useToolKeyboardShortcuts({
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [copyOutput, enabled, onClear, onRun, output]);
+  }, [enabled, onClear, onRun, output]);
 
   return containerRef;
 }

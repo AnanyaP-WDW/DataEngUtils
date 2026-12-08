@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { durationBucket, track, trackBeacon } from "./telemetry";
+import {
+  durationBucket,
+  isAnalyticsEnabled,
+  track,
+  trackBeacon,
+} from "./telemetry";
 
 const stubWindow = () => {
   const plausible = vi.fn();
@@ -10,6 +15,15 @@ const stubWindow = () => {
 const stubBeacon = () => {
   const plausible = vi.fn();
   const sendBeacon = vi.fn((_url: string, _body: Blob) => true);
+  vi.stubEnv("VITE_PLAUSIBLE_DOMAIN", "app.dataengutils.com");
+  vi.stubEnv(
+    "VITE_PLAUSIBLE_SCRIPT_URL",
+    "https://plausible.ananyapathak.xyz/js/script.js",
+  );
+  vi.stubEnv(
+    "VITE_PLAUSIBLE_API_URL",
+    "https://plausible.ananyapathak.xyz/api/event",
+  );
   vi.stubGlobal("window", {
     plausible,
     location: {
@@ -25,6 +39,19 @@ describe("track", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it("reports analytics disabled by default when env vars are unset", () => {
+    expect(isAnalyticsEnabled()).toBe(false);
+  });
+
+  it("reports analytics enabled when both domain and script url are set", () => {
+    vi.stubEnv("VITE_PLAUSIBLE_DOMAIN", "app.dataengutils.com");
+    vi.stubEnv(
+      "VITE_PLAUSIBLE_SCRIPT_URL",
+      "https://plausible.ananyapathak.xyz/js/script.js",
+    );
+    expect(isAnalyticsEnabled()).toBe(true);
   });
 
   it("sends the event and allowlisted props", () => {
@@ -61,7 +88,7 @@ describe("track", () => {
     vi.stubGlobal("window", {});
     vi.stubGlobal("navigator", { doNotTrack: null });
 
-    expect(() => track("Licence Activated")).not.toThrow();
+    expect(() => track("Tool Opened", { tool: "sql-formatter" })).not.toThrow();
   });
 
   it("buckets visible time", () => {
@@ -74,6 +101,24 @@ describe("track", () => {
     expect(durationBucket(60_000)).toBe("1-5m");
     expect(durationBucket(299_999)).toBe("1-5m");
     expect(durationBucket(300_000)).toBe("5m+");
+  });
+
+  it("does not beacon when analytics env vars are unset", () => {
+    const plausible = vi.fn();
+    const sendBeacon = vi.fn(() => true);
+    vi.stubGlobal("window", {
+      plausible,
+      location: {
+        href: "https://app.dataengutils.com/",
+        hostname: "app.dataengutils.com",
+      },
+    });
+    vi.stubGlobal("navigator", { doNotTrack: null, sendBeacon });
+
+    trackBeacon("Tool Time", { tool: "sql-formatter", duration: "10-30s" });
+
+    expect(sendBeacon).not.toHaveBeenCalled();
+    expect(plausible).not.toHaveBeenCalled();
   });
 
   it("sends Tool Time through the beacon endpoint", async () => {

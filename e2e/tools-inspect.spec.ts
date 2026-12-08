@@ -1,4 +1,4 @@
-import { licensedTest as test, expect } from "./test-fixtures";
+import { test, expect } from "./test-fixtures";
 import { openTool, setEditor, setInput } from "./helpers";
 
 test("Cron Expression Parser describes and schedules an expression", async ({

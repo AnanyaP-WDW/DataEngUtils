@@ -3,7 +3,6 @@ import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { FilterBuilder } from "../../components/FilterBuilder";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   previewParquetSchema,
@@ -46,7 +45,6 @@ function statsText(group: RowGroupPrune): string {
 }
 
 export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-row-group-pruner");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [conditions, setConditions] = useState<FilterCondition[]>([
@@ -127,7 +125,6 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
-        guardInteract={requireUnlock}
       />
 
       {fields.length > 0 && (

@@ -1,4 +1,4 @@
-import { licensedTest as test, expect } from "./test-fixtures";
+import { test, expect } from "./test-fixtures";
 import { openTool, setInput } from "./helpers";
 
 test("UUID Generator generates v4 UUIDs and decodes one", async ({ page }) => {

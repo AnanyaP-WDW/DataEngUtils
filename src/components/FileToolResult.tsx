@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { compressionRatio, formatBytes } from "../lib/files";
-import { WatermarkBanner } from "./WatermarkBanner";
 
 interface FileToolResultProps {
   outputName: string;
@@ -25,7 +24,6 @@ export function FileToolResult({
 }: FileToolResultProps) {
   return (
     <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-      <WatermarkBanner />
       <div className="flex items-start gap-2 text-sm text-[var(--success)]">
         <span aria-hidden="true">✅</span>
         <div>

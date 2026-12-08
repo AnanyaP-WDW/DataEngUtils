@@ -86,20 +86,6 @@ try {
         colorScheme: theme,
         viewport: { width: 1440, height: 900 },
       });
-      await context.addInitScript(() => {
-        localStorage.setItem(
-          "dataengutils:license.json:state",
-          JSON.stringify({
-            copyCount: 0,
-            licensed: true,
-            licenseKey: "screenshots",
-            licenseEmail: "qa@dataengutils.com",
-            licenseType: "personal",
-            nudgeDismissedPermanently: false,
-            lastRevocationCheck: null,
-          }),
-        );
-      });
       const page = await context.newPage();
       await page.goto(BASE);
       await page.getByRole("heading", { level: 1 }).waitFor();

@@ -1,4 +1,4 @@
-import { licensedTest as test, expect } from "./test-fixtures";
+import { test, expect } from "./test-fixtures";
 
 test("sidebar is fixed on desktop widths", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -29,7 +29,6 @@ test("sidebar collapses and toggles below 1024px", async ({ page }) => {
 test("Cmd/Ctrl+K focuses the tool search", async ({ page }) => {
   await page.goto("/");
   const search = page.getByRole("searchbox", { name: "Search tools" });
-  // Licence verification runs before the shell mounts, so wait for the UI.
   await expect(search).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await expect(search).toBeFocused();

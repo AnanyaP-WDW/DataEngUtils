@@ -3,7 +3,6 @@ import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   parquetToCsv,
@@ -24,7 +23,6 @@ interface Conversion {
 }
 
 export function ParquetToCsvTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-to-csv");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [schema, setSchema] = useState<FieldInfo[]>([]);
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(new Set());
@@ -111,7 +109,6 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
-        guardInteract={requireUnlock}
       />
 
       {schema.length > 0 && (

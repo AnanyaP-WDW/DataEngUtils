@@ -20,7 +20,6 @@ interface FileToolZoneProps {
   multiple?: boolean;
   label?: string;
   className?: string;
-  guardInteract?: () => boolean;
 }
 
 function buildNotice(
@@ -54,7 +53,6 @@ export function FileToolZone({
   multiple = false,
   label = "Drop files or browse",
   className = "",
-  guardInteract,
 }: FileToolZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -63,7 +61,6 @@ export function FileToolZone({
   const addFiles = useCallback(
     (incoming: File[]) => {
       if (incoming.length === 0) return;
-      if (guardInteract && !guardInteract()) return;
 
       const selection = selectFiles(
         multiple ? files.map((entry) => entry.file) : [],
@@ -77,13 +74,12 @@ export function FileToolZone({
 
       onFilesChange(selection.kept.map((file) => ({ file })));
     },
-    [files, guardInteract, multiple, onFilesChange],
+    [files, multiple, onFilesChange],
   );
 
   const browse = useCallback(() => {
-    if (guardInteract && !guardInteract()) return;
     inputRef.current?.click();
-  }, [guardInteract]);
+  }, []);
 
   return (
     <div className="space-y-2">

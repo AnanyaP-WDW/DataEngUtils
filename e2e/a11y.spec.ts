@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { licensedTest as test, expect } from "./test-fixtures";
+import { test, expect } from "./test-fixtures";
 import { openTool } from "./helpers";
 
 const TOOLS = [

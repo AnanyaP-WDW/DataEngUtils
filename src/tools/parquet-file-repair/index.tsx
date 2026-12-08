@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   repairParquet,
@@ -22,7 +21,6 @@ function repairedName(inputName: string): string {
 }
 
 export function ParquetFileRepairTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-file-repair");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [policy, setPolicy] = useState<RepairPolicy>("skip");
   const [result, setResult] = useState<RepairResult | null>(null);
@@ -57,7 +55,6 @@ export function ParquetFileRepairTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
-        guardInteract={requireUnlock}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

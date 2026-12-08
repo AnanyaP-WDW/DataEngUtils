@@ -2,17 +2,14 @@ import { useCallback } from "react";
 import { CopyButton } from "./CopyButton";
 import { Editor } from "./Editor";
 import { FileDropZone } from "./FileDropZone";
-import { LockedInputSurface } from "./LockedInputSurface";
 import { SplitPane } from "./SplitPane";
 import { ToolError } from "./ToolError";
 import { ToolHistory } from "./ToolHistory";
 import { readClipboardText } from "../lib/clipboard";
 import { useToolKeyboardShortcuts } from "../hooks/useToolKeyboardShortcuts";
-import { useToolLock } from "../hooks/useToolLock";
 import type { ToolShellProps } from "../lib/tool-types";
 
 export function ToolShell({
-  toolId,
   title,
   description,
   input,
@@ -32,36 +29,15 @@ export function ToolShell({
   splitPaneRatio,
   onSplitPaneRatioChange,
 }: ToolShellProps) {
-  const { locked, requireUnlock } = useToolLock(toolId);
-
-  const guardedInputChange = useCallback(
-    (value: string) => {
-      if (!requireUnlock()) return;
-      onInputChange(value);
-    },
-    [onInputChange, requireUnlock],
-  );
-
-  const guardedClear = useCallback(() => {
-    if (!requireUnlock() || !onClear) return;
-    onClear();
-  }, [onClear, requireUnlock]);
-
-  const guardedRun = useCallback(() => {
-    if (!requireUnlock() || !onRun) return;
-    onRun();
-  }, [onRun, requireUnlock]);
-
   const handlePaste = useCallback(async () => {
-    if (!requireUnlock()) return;
     const text = await readClipboardText();
-    if (text) guardedInputChange(text);
-  }, [guardedInputChange, requireUnlock]);
+    if (text) onInputChange(text);
+  }, [onInputChange]);
 
   const containerRef = useToolKeyboardShortcuts({
     output,
-    onClear: onClear ? guardedClear : undefined,
-    onRun: onRun ? guardedRun : undefined,
+    onClear,
+    onRun,
   });
 
   return (
@@ -81,13 +57,7 @@ export function ToolShell({
         {options && (
           <div className="flex flex-wrap items-center gap-2">{options}</div>
         )}
-        <ToolHistory
-          history={history}
-          onSelect={(value) => {
-            if (!requireUnlock()) return;
-            onInputChange(value);
-          }}
-        />
+        <ToolHistory history={history} onSelect={onInputChange} />
       </div>
 
       {error && <ToolError error={error} />}
@@ -98,11 +68,10 @@ export function ToolShell({
             multiple={false}
             accept={acceptFiles}
             label="Drop file or browse"
-            guardInteract={requireUnlock}
             onFilesSelected={(files) => {
               void (async () => {
                 if (!files[0]) return;
-                guardedInputChange(await files[0].text());
+                onInputChange(await files[0].text());
               })();
             }}
           />
@@ -127,21 +96,16 @@ export function ToolShell({
                   Paste
                 </button>
               </div>
-              <LockedInputSurface
-                locked={locked}
-                requireUnlock={requireUnlock}
-                className="min-h-0 flex-1"
-              >
+              <div className="min-h-0 flex-1">
                 <Editor
                   value={input}
-                  onChange={locked ? undefined : guardedInputChange}
+                  onChange={onInputChange}
                   language={inputLanguage}
                   theme={theme}
-                  readOnly={locked}
                   placeholderText="Type or paste input..."
                   ariaLabel={`${title} input`}
                 />
-              </LockedInputSurface>
+              </div>
             </div>
           }
           right={
@@ -154,7 +118,7 @@ export function ToolShell({
                   {onClear && (
                     <button
                       type="button"
-                      onClick={guardedClear}
+                      onClick={onClear}
                       className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                     >
                       Clear

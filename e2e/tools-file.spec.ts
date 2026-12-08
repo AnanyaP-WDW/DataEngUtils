@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Download, Page } from "@playwright/test";
-import { licensedTest as test, expect } from "./test-fixtures";
+import { test, expect } from "./test-fixtures";
 import { openTool } from "./helpers";
 
 const fixture = (relative: string) => path.resolve("e2e/fixtures", relative);

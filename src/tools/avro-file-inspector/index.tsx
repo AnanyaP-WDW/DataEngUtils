@@ -3,7 +3,6 @@ import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   inspectAvro,
@@ -45,7 +44,6 @@ function PreviewTable({ table }: { table: PreviewTableData }) {
 }
 
 export function AvroFileInspectorTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("avro-file-inspector");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [inspection, setInspection] = useState<AvroInspectResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +80,6 @@ export function AvroFileInspectorTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".avro"]}
         label="Drop Avro or browse"
-        guardInteract={requireUnlock}
       />
 
       {busy && <Busy label="Inspecting file..." />}
