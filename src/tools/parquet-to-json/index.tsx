@@ -3,7 +3,6 @@ import { CopyButton } from "../../components/CopyButton";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   parquetToJson,
@@ -19,7 +18,6 @@ const MODE_OPTIONS: { value: JsonMode; label: string }[] = [
 ];
 
 export function ParquetToJsonTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-to-json");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [mode, setMode] = useState<JsonMode>("schema_preview");
   const [output, setOutput] = useState("");
@@ -70,7 +68,6 @@ export function ParquetToJsonTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
-        guardInteract={requireUnlock}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

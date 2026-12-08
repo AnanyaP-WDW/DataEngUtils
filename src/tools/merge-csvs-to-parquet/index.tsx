@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   mergeCsvsToParquet,
@@ -38,7 +37,6 @@ function defaultMergedName(files: SelectedFile[]): string {
 }
 
 export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("merge-csvs-to-parquet");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [hasHeader, setHasHeader] = useState(true);
   const [compression, setCompression] = useState<ParquetCompression>(DEFAULT_COMPRESSION);
@@ -124,7 +122,6 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
         accept={[".csv", ".tsv", ".txt"]}
         multiple
         label="Drop CSV files in order or browse"
-        guardInteract={requireUnlock}
       />
 
       <fieldset className="space-y-2 text-sm text-[var(--text-secondary)]">

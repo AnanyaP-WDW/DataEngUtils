@@ -3,7 +3,6 @@ import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { SchemaTable } from "../../components/SchemaTable";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   csvToParquet,
   engineErrorMessage,
@@ -29,7 +28,6 @@ interface Conversion {
 }
 
 export function CsvToParquetTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("csv-to-parquet");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [hasHeader, setHasHeader] = useState(true);
   const [compression, setCompression] = useState<ParquetCompression>(DEFAULT_COMPRESSION);
@@ -101,7 +99,6 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".csv", ".tsv", ".txt"]}
         label="Drop CSV or browse"
-        guardInteract={requireUnlock}
       />
 
       <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--text-secondary)]">

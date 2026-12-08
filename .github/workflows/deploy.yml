@@ -50,6 +50,9 @@ jobs:
       - run: npm run build
         env:
           VITE_BUILD_SHA: ${{ github.sha }}
+          VITE_PLAUSIBLE_DOMAIN: app.dataengutils.com
+          VITE_PLAUSIBLE_SCRIPT_URL: https://plausible.ananyapathak.xyz/js/script.file-downloads.hash.outbound-links.pageview-props.revenue.tagged-events.js
+          VITE_PLAUSIBLE_API_URL: https://plausible.ananyapathak.xyz/api/event
 
       - name: Deploy to Cloudflare Pages
         run: npx --yes wrangler@4.155.0 pages deploy dist --project-name=dataengutils-app --branch=main

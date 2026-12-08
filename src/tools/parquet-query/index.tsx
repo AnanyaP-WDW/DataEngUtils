@@ -5,7 +5,6 @@ import { ResultsTable } from "../../components/ResultsTable";
 import { SchemaTable } from "../../components/SchemaTable";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   exportQuery,
@@ -36,7 +35,6 @@ const PREVIEW_LIMIT = 100;
 type ExportFormat = "csv" | "parquet" | "json";
 
 export function ParquetQueryTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-query");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(new Set());
@@ -187,7 +185,6 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
-        guardInteract={requireUnlock}
       />
 
       {fields.length > 0 && (

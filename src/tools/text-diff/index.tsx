@@ -1,16 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CopyButton } from "../../components/CopyButton";
 import { Editor } from "../../components/Editor";
-import { LockedInputSurface } from "../../components/LockedInputSurface";
 import { SplitPane } from "../../components/SplitPane";
 import { useToolInput } from "../../hooks/useToolInput";
-import { useToolLock } from "../../hooks/useToolLock";
 import type { ToolComponentProps } from "../../lib/tool-types";
 import { DEFAULT_DIFF_VIEW, SAMPLE_LEFT, SAMPLE_RIGHT, type DiffView } from "./config";
 import { buildTextDiff } from "./format";
 
 export function TextDiffTool(props: ToolComponentProps) {
-  const { locked, requireUnlock } = useToolLock("text-diff");
   const leftInput = useToolInput({
     toolId: "text-diff-left",
     initialValue: SAMPLE_LEFT,
@@ -22,22 +19,6 @@ export function TextDiffTool(props: ToolComponentProps) {
     enableHistory: false,
   });
   const [view, setView] = useState<DiffView>(DEFAULT_DIFF_VIEW);
-
-  const guardedLeftChange = useCallback(
-    (value: string) => {
-      if (!requireUnlock()) return;
-      leftInput.setInput(value);
-    },
-    [leftInput, requireUnlock],
-  );
-
-  const guardedRightChange = useCallback(
-    (value: string) => {
-      if (!requireUnlock()) return;
-      rightInput.setInput(value);
-    },
-    [rightInput, requireUnlock],
-  );
 
   const result = useMemo(
     () => buildTextDiff(leftInput.input, rightInput.input, view),
@@ -78,20 +59,15 @@ export function TextDiffTool(props: ToolComponentProps) {
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 Left
               </span>
-              <LockedInputSurface
-                locked={locked}
-                requireUnlock={requireUnlock}
-                className="min-h-0 flex-1"
-              >
+              <div className="min-h-0 flex-1">
                 <Editor
                   value={leftInput.input}
-                  onChange={locked ? undefined : guardedLeftChange}
+                  onChange={leftInput.setInput}
                   language="plain"
                   theme={props.theme}
-                  readOnly={locked}
                   ariaLabel="Original text"
                 />
-              </LockedInputSurface>
+              </div>
             </div>
           }
           right={
@@ -99,20 +75,15 @@ export function TextDiffTool(props: ToolComponentProps) {
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 Right
               </span>
-              <LockedInputSurface
-                locked={locked}
-                requireUnlock={requireUnlock}
-                className="min-h-0 flex-1"
-              >
+              <div className="min-h-0 flex-1">
                 <Editor
                   value={rightInput.input}
-                  onChange={locked ? undefined : guardedRightChange}
+                  onChange={rightInput.setInput}
                   language="plain"
                   theme={props.theme}
-                  readOnly={locked}
                   ariaLabel="Changed text"
                 />
-              </LockedInputSurface>
+              </div>
             </div>
           }
         />

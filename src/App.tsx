@@ -1,12 +1,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AppLogo } from "./components/AppLogo";
 import { Header } from "./components/Header";
-import { LicenseNudge } from "./components/LicenseNudge";
 import { PwaUpdater } from "./components/PwaUpdater";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Sidebar } from "./components/Sidebar";
 import { useToolTimeTelemetry } from "./hooks/useToolTimeTelemetry";
-import { LicenseProvider, useLicense } from "./lib/license-context";
 import {
   applyTheme,
   loadSettings,
@@ -14,13 +12,15 @@ import {
   type ResolvedThemeMode,
   type ThemeMode,
 } from "./lib/settings";
-import { track } from "./lib/telemetry";
+import { isAnalyticsEnabled, track } from "./lib/telemetry";
 import { getToolComponent } from "./lib/tool-registry";
 import { filterTools, getToolById } from "./lib/tools";
 import { VERSION_LABEL } from "./lib/version";
 
-function AppShell() {
-  const { state: licenseState } = useLicense();
+const REPO_URL = "https://github.com/AnanyaP-WDW/DataEngUtils";
+const TEAMPOCKET_URL = "https://teampocket.ananyapathak.xyz/";
+
+function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [pendingInput, setPendingInput] = useState<string | undefined>();
@@ -30,10 +30,17 @@ function AppShell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const analyticsEnabled = isAnalyticsEnabled();
 
   useToolTimeTelemetry(activeToolId);
 
   useEffect(() => {
+    try {
+      localStorage.removeItem("dataengutils:license.json:state");
+    } catch {
+      // Ignore storage access restrictions.
+    }
+
     void (async () => {
       const settings = await loadSettings();
       setTheme(settings.theme);
@@ -114,7 +121,6 @@ function AppShell() {
         <Sidebar
           tools={filteredTools}
           activeToolId={activeToolId}
-          licensed={licenseState.licensed}
           onSelectTool={handleSelectTool}
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
@@ -183,19 +189,45 @@ function AppShell() {
           />
         </svg>
         <span className="truncate">
-          <span className="sm:hidden">100% client-side · Cookieless analytics</span>
+          <span className="sm:hidden">100% client-side</span>
           <span className="hidden sm:inline">
-            100% client-side · Files never leave your device · Anonymous, cookieless analytics
+            100% client-side · Files never leave your device
+            {analyticsEnabled ? " · Anonymous, cookieless analytics" : ""}
           </span>
         </span>
+        <span aria-hidden="true">·</span>
         <a
-          href="https://dataengutils.com/privacy"
+          href={REPO_URL}
           target="_blank"
           rel="noreferrer"
           className="shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
         >
-          Privacy
+          Source (AGPL-3.0)
         </a>
+        <span aria-hidden="true" className="hidden sm:inline">
+          ·
+        </span>
+        <a
+          href={TEAMPOCKET_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="hidden shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)] sm:inline"
+        >
+          TeamPocket
+        </a>
+        {analyticsEnabled && (
+          <>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://dataengutils.com/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
+            >
+              Privacy
+            </a>
+          </>
+        )}
         <span className="hidden shrink-0 tabular-nums sm:inline" title={`Build ${VERSION_LABEL}`}>
           {VERSION_LABEL}
         </span>
@@ -207,17 +239,8 @@ function AppShell() {
         onClose={() => setSettingsOpen(false)}
         onThemeChange={(nextTheme) => void handleThemeChange(nextTheme)}
       />
-      <LicenseNudge onManageLicense={() => setSettingsOpen(true)} />
       <PwaUpdater />
     </div>
-  );
-}
-
-function App() {
-  return (
-    <LicenseProvider>
-      <AppShell />
-    </LicenseProvider>
   );
 }
 

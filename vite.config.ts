@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -11,10 +11,37 @@ const { version: appVersion } = JSON.parse(
   readFileSync(path.join(rootDir, "package.json"), "utf8"),
 ) as { version: string };
 
+const plausibleDomain = process.env.VITE_PLAUSIBLE_DOMAIN?.trim();
+const plausibleScriptUrl = process.env.VITE_PLAUSIBLE_SCRIPT_URL?.trim();
+
+function plausibleHtmlPlugin(): Plugin {
+  return {
+    name: "plausible-opt-in",
+    transformIndexHtml(html) {
+      if (!plausibleDomain || !plausibleScriptUrl) return html;
+      return {
+        html,
+        tags: [
+          {
+            tag: "script",
+            attrs: {
+              defer: true,
+              "data-domain": plausibleDomain,
+              src: plausibleScriptUrl,
+            },
+            injectTo: "head",
+          },
+        ],
+      };
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    plausibleHtmlPlugin(),
     VitePWA({
       // Disabled under Vitest; the service worker is a production concern.
       disable: Boolean(process.env.VITEST),
@@ -50,6 +77,11 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
+        // Force-activate the v0.3.0 open-source SW so browsers with pre-PR#29
+        // cached builds (which lacked PwaUpdater) don't stay stuck on the old
+        // licensed UI. Can be removed in v0.3.1+ to restore prompt-only updates.
+        skipWaiting: true,
+        clientsClaim: true,
       },
       devOptions: { enabled: false },
     }),

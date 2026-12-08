@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   engineErrorMessage,
   profileParquet,
@@ -58,7 +57,6 @@ function number(value: number | null | undefined, digits = 2): string {
 }
 
 export function ParquetDataProfilerTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-data-profiler");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [sample, setSample] = useState("0");
   const [result, setResult] = useState<ProfileResult | null>(null);
@@ -99,7 +97,6 @@ export function ParquetDataProfilerTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
-        guardInteract={requireUnlock}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

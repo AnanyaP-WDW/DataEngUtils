@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
-import { useToolLock } from "../../hooks/useToolLock";
 import {
   compareParquetSchemas,
   engineErrorMessage,
@@ -59,7 +58,6 @@ function DiffSection({
 }
 
 export function ParquetSchemaEvolutionTool(_props: ToolComponentProps) {
-  const { requireUnlock } = useToolLock("parquet-schema-evolution");
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [mode, setMode] = useState<SchemaEvolutionMode>("backward");
   const [diff, setDiff] = useState<SchemaDiff | null>(null);
@@ -105,7 +103,6 @@ export function ParquetSchemaEvolutionTool(_props: ToolComponentProps) {
         accept={[".parquet"]}
         multiple
         label="Drop the old file, then the new file"
-        guardInteract={requireUnlock}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

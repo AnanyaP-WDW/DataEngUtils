@@ -1,19 +1,21 @@
-/** Cookieless product events sent through the Plausible script. */
+/** Cookieless product events sent through the opt-in Plausible script. */
 export type TelemetryEvent =
   | "Tool Opened"
   | "Engine Run"
   | "Engine Error"
   | "File Exported"
-  | "Tool Time"
-  | "Licence Activated"
-  | "Licence Failed";
+  | "Tool Time";
 
 export type DurationBucket = "0-10s" | "10-30s" | "30-60s" | "1-5m" | "5m+";
 
 type Props = Record<string, string | number | boolean>;
 
-const ANALYTICS_DOMAIN = "app.dataengutils.com";
-const ANALYTICS_ENDPOINT = "https://plausible.ananyapathak.xyz/api/event";
+export function isAnalyticsEnabled(): boolean {
+  return Boolean(
+    import.meta.env.VITE_PLAUSIBLE_DOMAIN &&
+      import.meta.env.VITE_PLAUSIBLE_SCRIPT_URL,
+  );
+}
 
 export function durationBucket(ms: number): DurationBucket {
   if (ms < 10_000) return "0-10s";
@@ -45,7 +47,7 @@ function propsWithBuild(props?: Props): Props {
 
 /**
  * Props must be ids, codes or durations. Never pass file names, column names,
- * SQL, error messages, emails or licence keys.
+ * SQL, error messages, or user data.
  */
 export function track(event: TelemetryEvent, props?: Props): void {
   const plausible = analytics();
@@ -57,19 +59,23 @@ export function track(event: TelemetryEvent, props?: Props): void {
 export function trackBeacon(event: TelemetryEvent, props?: Props): void {
   const plausible = analytics();
   if (!plausible) return;
-  if (window.location.hostname !== ANALYTICS_DOMAIN) return;
+
+  const domain = import.meta.env.VITE_PLAUSIBLE_DOMAIN;
+  const endpoint = import.meta.env.VITE_PLAUSIBLE_API_URL;
+  if (!domain || !endpoint) return;
+  if (window.location.hostname !== domain) return;
 
   const payload = {
     n: event,
     u: window.location.href,
-    d: ANALYTICS_DOMAIN,
+    d: domain,
     p: propsWithBuild(props),
     h: 1,
   };
   const body = new Blob([JSON.stringify(payload)], { type: "application/json" });
   if (
     typeof navigator.sendBeacon !== "function" ||
-    !navigator.sendBeacon(ANALYTICS_ENDPOINT, body)
+    !navigator.sendBeacon(endpoint, body)
   ) {
     plausible(event, { props: propsWithBuild(props) });
   }

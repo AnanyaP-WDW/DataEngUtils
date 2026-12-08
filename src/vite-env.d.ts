@@ -5,6 +5,9 @@ declare const __APP_VERSION__: string;
 
 interface ImportMetaEnv {
   readonly VITE_BUILD_SHA?: string;
+  readonly VITE_PLAUSIBLE_DOMAIN?: string;
+  readonly VITE_PLAUSIBLE_SCRIPT_URL?: string;
+  readonly VITE_PLAUSIBLE_API_URL?: string;
 }
 
 declare module "@engine" {

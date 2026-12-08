@@ -6,7 +6,6 @@ interface FileDropZoneProps {
   multiple?: boolean;
   label?: string;
   className?: string;
-  guardInteract?: () => boolean;
 }
 
 export function FileDropZone({
@@ -15,7 +14,6 @@ export function FileDropZone({
   multiple = false,
   label = "Drop file or browse",
   className = "",
-  guardInteract,
 }: FileDropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -24,18 +22,16 @@ export function FileDropZone({
   const handleFiles = useCallback(
     (files: File[]) => {
       if (files.length === 0) return;
-      if (guardInteract && !guardInteract()) return;
       const next = multiple ? files : [files[0]];
       setSelectedNames(next.map((file) => file.name));
       onFilesSelected(next);
     },
-    [guardInteract, multiple, onFilesSelected],
+    [multiple, onFilesSelected],
   );
 
   const browse = useCallback(() => {
-    if (guardInteract && !guardInteract()) return;
     inputRef.current?.click();
-  }, [guardInteract]);
+  }, []);
 
   return (
     <div

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLicense } from "../lib/license-context";
+import { writeClipboardText } from "../lib/clipboard";
 
 interface CopyButtonProps {
   text: string;
@@ -14,12 +14,11 @@ export function CopyButton({
   disabled = false,
   className = "",
 }: CopyButtonProps) {
-  const { copyOutput } = useLicense();
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
     if (!text || disabled) return;
-    await copyOutput(text);
+    await writeClipboardText(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };
