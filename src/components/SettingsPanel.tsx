@@ -1,6 +1,7 @@
 import type { ThemeMode } from "../lib/settings";
 import { VERSION_LABEL } from "../lib/version";
 
+const LANDING_URL = "https://dataengutils.com/";
 const REPO_URL = "https://github.com/AnanyaP-WDW/DataEngUtils";
 const COMMERCIAL_URL = `${REPO_URL}/blob/main/COMMERCIAL.md`;
 const CONSULTING_URL = "https://ananyapathak.xyz/consulting?ref=dataengutils";
@@ -111,6 +112,14 @@ export function SettingsPanel({
               .
             </p>
             <div className="flex flex-wrap gap-4 pt-1 text-sm">
+              <a
+                href={LANDING_URL}
+                target="_blank"
+                rel="noopener"
+                className="text-[var(--accent)] hover:underline"
+              >
+                Website ↗
+              </a>
               <a
                 href={REPO_URL}
                 target="_blank"

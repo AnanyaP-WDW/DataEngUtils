@@ -8,7 +8,7 @@ DataEngUtils is an open-source, offline-first workbench of **35 client-side util
 [![Live App](https://img.shields.io/badge/App-app.dataengutils.com-0a84ff)](https://app.dataengutils.com/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/AnanyaP-WDW)
 
-> **Try it now:** [https://app.dataengutils.com/](https://app.dataengutils.com/) — no login, no server upload, works offline as a PWA.
+> **Try it now:** [https://app.dataengutils.com/](https://app.dataengutils.com/) · **Website:** [https://dataengutils.com/](https://dataengutils.com/) — no login, no server upload, works offline as a PWA.
 
 ---
 
@@ -138,6 +138,16 @@ e2e/              Playwright specs (Chromium + Firefox) & Parquet/Avro fixtures
 tests-wasm/       Vitest integration tests against wasm/pkg
 docker/           Zero-outbound nginx configuration for self-hosting
 ```
+
+---
+
+## Reporting Bugs & Requesting Features
+
+Found a bug or want a new data engineering tool added? Please open an issue using one of our templates:
+
+- **[Report a Bug](https://github.com/AnanyaP-WDW/DataEngUtils/issues/new?template=bug_report.md)** — include the affected tool, browser/OS version, and clear steps to reproduce. **Never attach real or sensitive production files**; use a small synthetic sample instead.
+- **[Request a Tool or Feature](https://github.com/AnanyaP-WDW/DataEngUtils/issues/new?template=tool_request.md)** — describe the workflow, why running 100% client-side helps, and an example input/output if applicable.
+- **Security Vulnerabilities:** Do **not** open a public issue. Use GitHub Private Vulnerability Reporting or see [SECURITY.md](./SECURITY.md).
 
 ---
 

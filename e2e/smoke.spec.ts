@@ -11,6 +11,12 @@ test("loads the app shell without external requests and shows AGPL source link",
     page.getByText("Your files never leave your device"),
   ).toBeVisible();
   await expect(
+    page.getByRole("link", { name: "dataengutils.com", exact: true }),
+  ).toHaveAttribute("href", "https://dataengutils.com/");
+  await expect(
+    page.getByRole("link", { name: "dataengutils.com ↗" }),
+  ).toHaveAttribute("href", "https://dataengutils.com/");
+  await expect(
     page.getByRole("link", { name: "Source (AGPL-3.0)" }),
   ).toHaveAttribute("href", "https://github.com/AnanyaP-WDW/DataEngUtils");
   await expect(
@@ -34,6 +40,10 @@ test("shows the build version and AGPL license in settings without license gatin
   await page.getByRole("button", { name: "Open settings" }).click();
   await expect(page.getByText(/^DataEngUtils v\d+\.\d+\.\d+/)).toBeVisible();
   await expect(page.getByRole("link", { name: "GNU AGPL-3.0" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Website ↗" })).toHaveAttribute(
+    "href",
+    "https://dataengutils.com/",
+  );
   await expect(page.getByPlaceholder("Paste license key...")).toHaveCount(0);
 });
 
