@@ -5,8 +5,7 @@ Rust → WebAssembly engine (arrow-rs + apache-avro) for the Parquet/Avro tools.
 Nothing is uploaded; the whole app is static files.
 
 This guide covers local setup, running the dev server, and every test suite.
-For architecture see [`AGENTS.md`](./AGENTS.md); for the migration plan see
-[`browser_plan.md`](./browser_plan.md).
+For architecture and repo conventions, see [`AGENTS.md`](./AGENTS.md).
 
 ---
 
@@ -22,8 +21,7 @@ For architecture see [`AGENTS.md`](./AGENTS.md); for the migration plan see
 | `wasm-tools` | optional | validating/size-checking the artifact |
 | Playwright browsers | — | E2E tests (installed on demand) |
 
-Browser baseline: **Chrome ≥ 137 / Firefox ≥ 129** (Ed25519 WebCrypto for
-licence checks).
+Browser baseline: **Chrome ≥ 137 / Firefox ≥ 129** (module Web Workers + WebAssembly 2.0).
 
 Install the toolchain:
 
@@ -143,9 +141,9 @@ First time only, install browsers:
 npx playwright install chromium firefox
 ```
 
-Covered: every one of the 29 tools, the 5 Parquet/Avro file tools (uploads +
-downloads + a round trip), licence flow, PWA offline, CSP, responsive layout,
-and an axe accessibility audit.
+Covered: every one of the 35 tools, the 12 Parquet/Avro tools (uploads +
+downloads + round trips), PWA offline, CSP, zero-network privacy guard,
+responsive layout, and an axe accessibility audit.
 
 ### Lint & typecheck
 

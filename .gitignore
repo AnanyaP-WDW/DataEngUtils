@@ -34,8 +34,9 @@ lighthouse-report.json
 *.mov
 Plausible export*.zip
 
-# Claude Code skills (locked via skills-lock.json)
+# Agent local configs
 .claude/
+.opencode/
 
 # Editor directories and files
 .vscode/*
