@@ -17,7 +17,9 @@ import { getToolComponent } from "./lib/tool-registry";
 import { filterTools, getToolById } from "./lib/tools";
 import { VERSION_LABEL } from "./lib/version";
 
+const LANDING_URL = "https://dataengutils.com/";
 const REPO_URL = "https://github.com/AnanyaP-WDW/DataEngUtils";
+const ISSUES_URL = `${REPO_URL}/issues/new/choose`;
 const COMMERCIAL_URL = `${REPO_URL}/blob/main/COMMERCIAL.md`;
 const CONSULTING_URL = "https://ananyapathak.xyz/consulting?ref=dataengutils";
 const TEAMPOCKET_URL = "https://teampocket.ananyapathak.xyz/";
@@ -164,6 +166,34 @@ function App() {
               <p className="mt-2 text-xs text-[var(--text-muted)]">
                 Search a tool above, or pick one from the sidebar.
               </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
+                <a
+                  href={LANDING_URL}
+                  target="_blank"
+                  rel="noopener"
+                  className="underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
+                >
+                  dataengutils.com ↗
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener"
+                  className="underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
+                >
+                  GitHub ↗
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={ISSUES_URL}
+                  target="_blank"
+                  rel="noopener"
+                  className="underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
+                >
+                  Report bug / Request tool ↗
+                </a>
+              </div>
             </div>
           )}
         </main>
@@ -197,6 +227,17 @@ function App() {
             {analyticsEnabled ? " · Anonymous, cookieless analytics" : ""}
           </span>
         </span>
+        <span aria-hidden="true" className="hidden sm:inline">
+          ·
+        </span>
+        <a
+          href={LANDING_URL}
+          target="_blank"
+          rel="noopener"
+          className="hidden shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)] sm:inline"
+        >
+          dataengutils.com
+        </a>
         <span aria-hidden="true">·</span>
         <a
           href={REPO_URL}
