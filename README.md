@@ -155,4 +155,6 @@ DataEngUtils is **dual-licensed** under the **GNU Affero General Public License 
 
 Built by **Ananya Pathak** ([ananyapathak.xyz](https://ananyapathak.xyz/)) at **[TeamPocket](https://teampocket.ananyapathak.xyz/)** — an independent practical R&D lab creating privacy-first, open-source software for engineering, science, and technical teams.
 
+Need help with DataOps/MLOps pipelines, LLM systems, or custom internal data tooling? See **[Consulting](https://ananyapathak.xyz/consulting)**.
+
 If DataEngUtils saves you time, consider starring the repo or supporting development via [GitHub Sponsors](https://github.com/sponsors/AnanyaP-WDW).

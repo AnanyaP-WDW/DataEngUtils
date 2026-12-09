@@ -3,6 +3,7 @@ import { VERSION_LABEL } from "../lib/version";
 
 const REPO_URL = "https://github.com/AnanyaP-WDW/DataEngUtils";
 const COMMERCIAL_URL = `${REPO_URL}/blob/main/COMMERCIAL.md`;
+const CONSULTING_URL = "https://ananyapathak.xyz/consulting?ref=dataengutils";
 const TEAMPOCKET_URL = "https://teampocket.ananyapathak.xyz/";
 
 interface SettingsPanelProps {
@@ -125,6 +126,14 @@ export function SettingsPanel({
                 className="text-[var(--accent)] hover:underline"
               >
                 Commercial License ↗
+              </a>
+              <a
+                href={CONSULTING_URL}
+                target="_blank"
+                rel="noopener"
+                className="text-[var(--accent)] hover:underline"
+              >
+                Consulting ↗
               </a>
             </div>
           </section>

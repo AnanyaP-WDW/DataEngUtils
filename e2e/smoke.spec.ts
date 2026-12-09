@@ -19,6 +19,12 @@ test("loads the app shell without external requests and shows AGPL source link",
     "href",
     "https://github.com/AnanyaP-WDW/DataEngUtils/blob/main/COMMERCIAL.md",
   );
+  await expect(
+    page.getByRole("link", { name: "Consulting" }),
+  ).toHaveAttribute(
+    "href",
+    "https://ananyapathak.xyz/consulting?ref=dataengutils",
+  );
 });
 
 test("shows the build version and AGPL license in settings without license gating", async ({

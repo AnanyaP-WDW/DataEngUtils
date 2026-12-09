@@ -42,6 +42,7 @@ DataEngUtils is built and maintained by **Ananya Pathak** at **[TeamPocket](http
 
 For commercial licensing, company-domain deployments, or custom data-engineering tooling:
 
+- **Consulting (DataOps, MLOps & custom tooling):** [https://ananyapathak.xyz/consulting](https://ananyapathak.xyz/consulting)
 - **Website:** [https://ananyapathak.xyz/](https://ananyapathak.xyz/)
 - **Lab:** [https://teampocket.ananyapathak.xyz/](https://teampocket.ananyapathak.xyz/)
 - **Sponsor open-source development:** [GitHub Sponsors](https://github.com/sponsors/AnanyaP-WDW)
