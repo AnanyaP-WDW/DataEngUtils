@@ -18,6 +18,7 @@ import { filterTools, getToolById } from "./lib/tools";
 import { VERSION_LABEL } from "./lib/version";
 
 const REPO_URL = "https://github.com/AnanyaP-WDW/DataEngUtils";
+const COMMERCIAL_URL = `${REPO_URL}/blob/main/COMMERCIAL.md`;
 const TEAMPOCKET_URL = "https://teampocket.ananyapathak.xyz/";
 
 function App() {
@@ -204,14 +205,24 @@ function App() {
         >
           Source (AGPL-3.0)
         </a>
-        <span aria-hidden="true" className="hidden sm:inline">
+        <span aria-hidden="true">·</span>
+        <a
+          href={COMMERCIAL_URL}
+          target="_blank"
+          rel="noreferrer"
+          title="Commercial license for hosting on internal or external company domains without AGPL-3.0 obligations"
+          className="shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)]"
+        >
+          Commercial License
+        </a>
+        <span aria-hidden="true" className="hidden md:inline">
           ·
         </span>
         <a
           href={TEAMPOCKET_URL}
           target="_blank"
           rel="noreferrer"
-          className="hidden shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)] sm:inline"
+          className="hidden shrink-0 underline decoration-[var(--border)] underline-offset-2 hover:text-[var(--text-secondary)] md:inline"
         >
           TeamPocket
         </a>
