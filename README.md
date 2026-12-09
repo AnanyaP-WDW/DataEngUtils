@@ -4,7 +4,7 @@
 
 DataEngUtils is an open-source, offline-first workbench of **35 client-side utilities** for data engineers, analytics engineers, ML engineers, and privacy-sensitive teams. **Everything runs locally in your browser. Zero files, queries, or schemas ever leave your device.**
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
+[![License: AGPL-3.0 + Commercial](https://img.shields.io/badge/License-AGPL--3.0_%2B_Commercial-blue.svg)](./LICENSE)
 [![Live App](https://img.shields.io/badge/App-app.dataengutils.com-0a84ff)](https://app.dataengutils.com/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/AnanyaP-WDW)
 
@@ -143,10 +143,10 @@ docker/           Zero-outbound nginx configuration for self-hosting
 
 ## License & Commercial Licensing
 
-DataEngUtils is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](./LICENSE).
+DataEngUtils is **dual-licensed** under the **GNU Affero General Public License v3.0 (AGPL-3.0)** ([LICENSE](./LICENSE)) and a **Commercial License** ([COMMERCIAL.md](./COMMERCIAL.md)).
 
-- **Individuals & open-source users:** Free to use and self-host under AGPL-3.0.
-- **Organizations & enterprises:** Need an AGPL-3.0 exemption ("no-AGPL" corporate policy), white-labeling/internal modifications without AGPL disclosure, signed air-gapped bundles, or commercial support? See **[COMMERCIAL.md](./COMMERCIAL.md)**.
+- **Individuals & open-source users:** Free to use and self-host under AGPL-3.0 (keeping license notices and the §13 source offer intact).
+- **Companies & organizations:** Deploying on internal or external company domains without AGPL-3.0 obligations (e.g., under a "No-AGPL" policy), white-labeling/custom branding, embedding in proprietary products, or needing signed air-gapped bundles & commercial invoicing? See **[COMMERCIAL.md](./COMMERCIAL.md)**.
 - **Contributors:** Submitting a pull request requires agreeing to our Contributor License Agreement — see **[CLA.md](./CLA.md)** and **[CONTRIBUTING.md](./CONTRIBUTING.md)**.
 
 ---
@@ -154,5 +154,7 @@ DataEngUtils is licensed under the **GNU Affero General Public License v3.0 (AGP
 ## Support & Built By
 
 Built by **Ananya Pathak** ([ananyapathak.xyz](https://ananyapathak.xyz/)) at **[TeamPocket](https://teampocket.ananyapathak.xyz/)** — an independent practical R&D lab creating privacy-first, open-source software for engineering, science, and technical teams.
+
+Need help with DataOps/MLOps pipelines, LLM systems, or custom internal data tooling? See **[Consulting](https://ananyapathak.xyz/consulting)**.
 
 If DataEngUtils saves you time, consider starring the repo or supporting development via [GitHub Sponsors](https://github.com/sponsors/AnanyaP-WDW).

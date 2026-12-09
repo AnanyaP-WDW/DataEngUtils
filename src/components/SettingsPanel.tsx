@@ -3,6 +3,7 @@ import { VERSION_LABEL } from "../lib/version";
 
 const REPO_URL = "https://github.com/AnanyaP-WDW/DataEngUtils";
 const COMMERCIAL_URL = `${REPO_URL}/blob/main/COMMERCIAL.md`;
+const CONSULTING_URL = "https://ananyapathak.xyz/consulting?ref=dataengutils";
 const TEAMPOCKET_URL = "https://teampocket.ananyapathak.xyz/";
 
 interface SettingsPanelProps {
@@ -79,7 +80,7 @@ export function SettingsPanel({
               DataEngUtils {VERSION_LABEL}
             </p>
             <p className="text-sm text-[var(--text-muted)]">
-              Free &amp; open-source software licensed under{" "}
+              Dual-licensed under{" "}
               <a
                 href={`${REPO_URL}/blob/main/LICENSE`}
                 target="_blank"
@@ -87,8 +88,18 @@ export function SettingsPanel({
                 className="text-[var(--accent)] hover:underline"
               >
                 GNU AGPL-3.0
-              </a>
-              . Built by{" "}
+              </a>{" "}
+              and a{" "}
+              <a
+                href={COMMERCIAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--accent)] hover:underline"
+              >
+                Commercial License
+              </a>{" "}
+              (for organizations hosting on internal or external domains without
+              AGPL-3.0 obligations). Built by{" "}
               <a
                 href={TEAMPOCKET_URL}
                 target="_blank"
@@ -115,6 +126,14 @@ export function SettingsPanel({
                 className="text-[var(--accent)] hover:underline"
               >
                 Commercial License ↗
+              </a>
+              <a
+                href={CONSULTING_URL}
+                target="_blank"
+                rel="noopener"
+                className="text-[var(--accent)] hover:underline"
+              >
+                Consulting ↗
               </a>
             </div>
           </section>
