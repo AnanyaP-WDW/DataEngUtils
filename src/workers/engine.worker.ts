@@ -50,7 +50,12 @@ function ensureReady(): Promise<unknown> {
 function outputTransfers(result: unknown): Transferable[] {
   if (result && typeof result === "object" && "bytes" in result) {
     const bytes = (result as { bytes?: unknown }).bytes;
-    if (bytes instanceof Uint8Array && bytes.buffer instanceof ArrayBuffer) {
+    if (
+      bytes instanceof Uint8Array &&
+      bytes.buffer instanceof ArrayBuffer &&
+      bytes.byteOffset === 0 &&
+      bytes.byteLength === bytes.buffer.byteLength
+    ) {
       return [bytes.buffer];
     }
   }

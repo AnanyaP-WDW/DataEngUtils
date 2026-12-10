@@ -48,6 +48,51 @@ pub(crate) fn ensure_decode_budget(
     Ok(())
 }
 
+/// Check only the prefix of row groups needed to read `row_limit` rows, so
+/// well-chunked multi-GB files can still be previewed/sampled while hostile
+/// single-row-group zip bombs are rejected before Arrow allocates.
+pub(crate) fn ensure_decode_budget_for_limit(
+    metadata: &parquet::file::metadata::ParquetMetaData,
+    row_limit: usize,
+) -> EngineResult<()> {
+    let groups = metadata
+        .row_groups()
+        .iter()
+        .map(|group| (group.num_rows().max(0) as usize, group.total_byte_size()));
+    if exceeds_budget_for_limit(groups, row_limit, MAX_DECODED_BYTES) {
+        return Err(EngineError::new(
+            "parquet-too-large",
+            "This file expands to more than 1 GB of uncompressed data; refusing to decode it in the browser.",
+        ));
+    }
+    Ok(())
+}
+
+fn exceeds_budget_for_limit<I: Iterator<Item = (usize, i64)>>(
+    groups: I,
+    row_limit: usize,
+    budget: i64,
+) -> bool {
+    if row_limit == 0 {
+        return false;
+    }
+    let mut rows_needed = row_limit;
+    let mut total: i64 = 0;
+    for (rows, size) in groups {
+        if size > 0 {
+            total = total.saturating_add(size);
+            if total > budget {
+                return true;
+            }
+        }
+        if rows >= rows_needed {
+            break;
+        }
+        rows_needed -= rows;
+    }
+    false
+}
+
 fn exceeds_budget<I: Iterator<Item = i64>>(sizes: I, budget: i64) -> bool {
     let mut total: i64 = 0;
     for size in sizes {
@@ -362,7 +407,7 @@ pub fn write_arrow_batches(
 
 #[cfg(test)]
 mod tests {
-    use super::exceeds_budget;
+    use super::{exceeds_budget, exceeds_budget_for_limit};
 
     #[test]
     fn decode_budget_adds_every_row_group() {
@@ -371,5 +416,16 @@ mod tests {
         assert!(exceeds_budget([i64::MAX, 1].into_iter(), 20));
         assert!(!exceeds_budget([].into_iter(), 20));
         assert!(!exceeds_budget([-5, 10].into_iter(), 10));
+    }
+
+    #[test]
+    fn decode_budget_for_limit_only_counts_needed_row_groups() {
+        // 3 groups of (100 rows, 10 bytes): total 30 > budget 20,
+        // but reading 50 rows only touches group 0 (10 <= 20).
+        assert!(!exceeds_budget_for_limit([(100, 10), (100, 10), (100, 10)].into_iter(), 50, 20));
+        // Reading 250 rows touches all 3 groups (30 > 20).
+        assert!(exceeds_budget_for_limit([(100, 10), (100, 10), (100, 10)].into_iter(), 250, 20));
+        // Hostile single row group exceeding budget is still rejected even for 1 row.
+        assert!(exceeds_budget_for_limit([(10, 25)].into_iter(), 1, 20));
     }
 }

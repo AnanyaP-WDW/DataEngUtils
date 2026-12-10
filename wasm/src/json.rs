@@ -2,7 +2,9 @@ use arrow_array::RecordBatch;
 use arrow_schema::SchemaRef;
 use arrow_select::concat::concat_batches;
 
-use crate::parquet::{ensure_decode_budget, fields_from_schema, reader_builder};
+use crate::parquet::{
+    ensure_decode_budget, ensure_decode_budget_for_limit, fields_from_schema, reader_builder,
+};
 use crate::types::{err, ConversionOutput, EngineError, EngineResult};
 
 const PREVIEW_ROWS: usize = 50;
@@ -25,9 +27,11 @@ pub fn parquet_to_json(bytes: &[u8], mode: &str) -> EngineResult<ConversionOutpu
             })
         }
         "schema_preview" => {
+            ensure_decode_budget_for_limit(builder.metadata(), PREVIEW_ROWS)?;
             let total_rows = builder.metadata().file_metadata().num_rows().max(0) as usize;
             let reader = builder
                 .with_limit(PREVIEW_ROWS)
+                .with_batch_size(PREVIEW_ROWS)
                 .build()
                 .map_err(|error| err("parquet-read", error))?;
             let batches = reader
