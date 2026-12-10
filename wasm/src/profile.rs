@@ -9,7 +9,9 @@ use arrow_select::concat::concat_batches;
 use serde::Serialize;
 
 use crate::format::{date32_label, dtype_label};
-use crate::parquet::{ensure_decode_budget, is_nested_dtype, reader_builder};
+use crate::parquet::{
+    ensure_decode_budget, ensure_decode_budget_for_limit, is_nested_dtype, reader_builder,
+};
 use crate::types::{err, EngineResult};
 
 const DISTINCT_CAP: usize = 100_000;
@@ -58,31 +60,23 @@ pub struct ProfileResult {
 /// Profile every column. `sample_cap == 0` profiles all rows; otherwise the
 /// first `sample_cap` rows are used (deterministic), and `sampled` is set.
 pub fn profile_parquet(bytes: &[u8], sample_cap: usize) -> EngineResult<ProfileResult> {
-    let builder = reader_builder(bytes)?;
-    ensure_decode_budget(builder.metadata())?;
+    let mut builder = reader_builder(bytes)?;
+    if sample_cap == 0 {
+        ensure_decode_budget(builder.metadata())?;
+    } else {
+        ensure_decode_budget_for_limit(builder.metadata(), sample_cap)?;
+    }
+    let total_rows = builder.metadata().file_metadata().num_rows().max(0) as usize;
     let schema = builder.schema().clone();
+    if sample_cap > 0 {
+        builder = builder
+            .with_limit(sample_cap)
+            .with_batch_size(sample_cap.min(8192));
+    }
     let reader = builder.build().map_err(|error| err("parquet-read", error))?;
-    let batches: Vec<RecordBatch> = reader
+    let sampled_batches: Vec<RecordBatch> = reader
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| err("parquet-read", error))?;
-
-    let total_rows: usize = batches.iter().map(RecordBatch::num_rows).sum();
-    let cap = if sample_cap == 0 { usize::MAX } else { sample_cap };
-
-    let mut remaining = cap;
-    let mut sampled_batches = Vec::new();
-    for batch in &batches {
-        if remaining == 0 {
-            break;
-        }
-        if batch.num_rows() <= remaining {
-            remaining -= batch.num_rows();
-            sampled_batches.push(batch.clone());
-        } else {
-            sampled_batches.push(batch.slice(0, remaining));
-            remaining = 0;
-        }
-    }
 
     let sampled_rows: usize = sampled_batches.iter().map(RecordBatch::num_rows).sum();
     let merged = if sampled_batches.is_empty() {
@@ -177,6 +171,7 @@ fn numeric_profile(profile: &mut ColumnProfile, array: &ArrayRef) {
         .as_primitive::<Float64Type>()
         .iter()
         .flatten()
+        .filter(|value| value.is_finite())
         .collect();
     if values.is_empty() {
         return;
@@ -189,7 +184,8 @@ fn numeric_profile(profile: &mut ColumnProfile, array: &ArrayRef) {
 
     let n = values.len() as f64;
     let mean = values.iter().sum::<f64>() / n;
-    let variance = values.iter().map(|value| value * value).sum::<f64>() / n - mean * mean;
+    // Two-pass centered sum avoids catastrophic cancellation on large offsets (e.g. Unix epochs).
+    let variance = values.iter().map(|value| (value - mean).powi(2)).sum::<f64>() / n;
     profile.mean = Some(mean);
     profile.stddev = Some(variance.max(0.0).sqrt());
     profile.histogram = Some(histogram(&values, min, max));
@@ -219,18 +215,18 @@ fn string_profile(profile: &mut ColumnProfile, array: &ArrayRef) {
     profile.min = values.iter().copied().min().map(str::to_string);
     profile.max = values.iter().copied().max().map(str::to_string);
 
-    let mut set: HashSet<&str> = HashSet::new();
     let mut counts: HashMap<&str, usize> = HashMap::new();
     let mut capped = false;
     for value in &values {
-        if set.len() < DISTINCT_CAP {
-            set.insert(value);
+        if let Some(entry) = counts.get_mut(value) {
+            *entry += 1;
+        } else if counts.len() < DISTINCT_CAP {
+            counts.insert(value, 1);
         } else {
             capped = true;
         }
-        *counts.entry(value).or_insert(0) += 1;
     }
-    profile.distinct = Some(set.len());
+    profile.distinct = Some(counts.len());
     profile.distinct_capped = capped;
     profile.top_values = Some(top_values(counts));
 }

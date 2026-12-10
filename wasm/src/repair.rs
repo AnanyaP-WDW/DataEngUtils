@@ -1,7 +1,9 @@
 use arrow_array::RecordBatch;
+use bytes::Bytes;
+use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use serde::Serialize;
 
-use crate::parquet::{ensure_decode_budget, reader_builder, write_arrow_batches};
+use crate::parquet::{ensure_decode_budget, write_arrow_batches};
 use crate::types::{err, EngineError, EngineResult};
 
 #[derive(Debug, Clone, Serialize)]
@@ -29,7 +31,8 @@ pub fn repair_parquet(bytes: &[u8], policy: &str) -> EngineResult<RepairResult> 
         ));
     }
 
-    let builder = reader_builder(bytes).map_err(|_| {
+    let data = Bytes::copy_from_slice(bytes);
+    let builder = ParquetRecordBatchReaderBuilder::try_new(data.clone()).map_err(|_| {
         EngineError::new(
             "repair-footer",
             "The file's metadata/footer is unreadable, so it cannot be repaired.",
@@ -52,7 +55,7 @@ pub fn repair_parquet(bytes: &[u8], policy: &str) -> EngineResult<RepairResult> 
     let mut rows_lost = 0usize;
 
     for (index, &group_row_count) in group_rows.iter().enumerate() {
-        match read_group(bytes, index) {
+        match read_group(&data, index) {
             Ok(batches) => {
                 groups_read += 1;
                 rows_recovered += batches.iter().map(RecordBatch::num_rows).sum::<usize>();
@@ -88,8 +91,9 @@ pub fn repair_parquet(bytes: &[u8], policy: &str) -> EngineResult<RepairResult> 
     })
 }
 
-fn read_group(bytes: &[u8], index: usize) -> EngineResult<Vec<RecordBatch>> {
-    let reader = reader_builder(bytes)?
+fn read_group(data: &Bytes, index: usize) -> EngineResult<Vec<RecordBatch>> {
+    let reader = ParquetRecordBatchReaderBuilder::try_new(data.clone())
+        .map_err(|error| err("parquet-open", error))?
         .with_row_groups(vec![index])
         .build()
         .map_err(|error| err("repair-read", error))?;

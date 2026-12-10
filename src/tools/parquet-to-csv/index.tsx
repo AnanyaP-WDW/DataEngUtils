@@ -41,15 +41,22 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
       return;
     }
 
+    let stale = false;
+    const file = files[0].file;
     void (async () => {
       try {
-        const preview = await previewParquetSchema(files[0].file);
+        const preview = await previewParquetSchema(file);
+        if (stale) return;
         setSchema(preview.fields);
         setSelectedColumns(new Set(preview.fields.map((field) => field.name)));
       } catch (previewError) {
-        setError(engineErrorMessage(previewError, "Schema preview failed"));
+        if (!stale) setError(engineErrorMessage(previewError, "Schema preview failed"));
       }
     })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   const toggleColumn = useCallback((name: string) => {

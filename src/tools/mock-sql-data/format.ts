@@ -1,6 +1,8 @@
-import { Parser } from "node-sql-parser";
+import { Parser } from "node-sql-parser/build/postgresql";
 import { v4 as uuidV4 } from "uuid";
 import type { ToolErrorInfo } from "../../lib/tool-types";
+
+const parser = new Parser();
 
 interface ColumnDef {
   name: string;
@@ -77,7 +79,6 @@ export function generateMockSql(input: string, rowCount: number): { output?: str
   const trimmed = input.trim();
   if (!trimmed) return { output: "" };
 
-  const parser = new Parser();
   let ast: unknown;
   try {
     ast = parser.astify(trimmed, { database: "PostgreSQL" });

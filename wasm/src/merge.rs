@@ -99,6 +99,25 @@ pub fn merge_csvs(
         return Err(EngineError::new("merge-empty", "At least one CSV file is required"));
     }
 
+    if mode == SchemaMode::Strict {
+        let validation = validate_merge_schemas(names, files, options)?;
+        if !validation.valid {
+            let summary = validation
+                .diffs
+                .iter()
+                .take(5)
+                .map(|diff| format!("{}: {} ({})", diff.file, diff.column, diff.issue))
+                .collect::<Vec<_>>()
+                .join("; ");
+            return Err(EngineError::new(
+                "merge-schema-mismatch",
+                format!(
+                    "Schema mismatch in strict mode. Fix differences or switch to permissive mode. {summary}"
+                ),
+            ));
+        }
+    }
+
     let mut schemas: Vec<SchemaRef> = Vec::with_capacity(files.len());
     let mut per_file: Vec<Vec<RecordBatch>> = Vec::with_capacity(files.len());
     let mut bytes_read = 0u64;
@@ -112,23 +131,6 @@ pub fn merge_csvs(
 
     match mode {
         SchemaMode::Strict => {
-            let validation = validate_merge_schemas(names, files, options)?;
-            if !validation.valid {
-                let summary = validation
-                    .diffs
-                    .iter()
-                    .take(5)
-                    .map(|diff| format!("{}: {} ({})", diff.file, diff.column, diff.issue))
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                return Err(EngineError::new(
-                    "merge-schema-mismatch",
-                    format!(
-                        "Schema mismatch in strict mode. Fix differences or switch to permissive mode. {summary}"
-                    ),
-                ));
-            }
-
             let all: Vec<RecordBatch> = per_file.into_iter().flatten().collect();
             let (schema, merged) = concat_or_empty(&schemas[0], all)?;
             let row_count = merged.num_rows();

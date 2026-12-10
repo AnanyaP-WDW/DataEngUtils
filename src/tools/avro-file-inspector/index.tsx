@@ -52,18 +52,28 @@ export function AvroFileInspectorTool(_props: ToolComponentProps) {
   useEffect(() => {
     setInspection(null);
     setError(null);
-    if (!files[0]) return;
+    if (!files[0]) {
+      setBusy(false);
+      return;
+    }
 
+    let stale = false;
+    const file = files[0].file;
     void (async () => {
       setBusy(true);
       try {
-        setInspection(await inspectAvro(files[0].file));
+        const next = await inspectAvro(file);
+        if (!stale) setInspection(next);
       } catch (inspectError) {
-        setError(engineErrorMessage(inspectError, "Avro inspection failed"));
+        if (!stale) setError(engineErrorMessage(inspectError, "Avro inspection failed"));
       } finally {
-        setBusy(false);
+        if (!stale) setBusy(false);
       }
     })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   return (

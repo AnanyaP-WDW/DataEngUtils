@@ -20,8 +20,8 @@ so reading and writing files happens entirely in the user's browser.
 
 | Metric | Value |
 |---|---|
-| Raw `.wasm` | 10.9 MB |
-| **gzipped** | **2.93 MB** (budget ≤ 4 MB) |
+| Raw `.wasm` | 8.4 MiB (8,800 kB) |
+| **gzipped** | **2.36 MiB** (budget ≤ 4 MB) |
 
 The budget was raised from 3 MB to 4 MB when the query/analytics family (Phase 1
 onward) added `arrow-ord` / `arrow-arith`; the wasm is loaded lazily and precached

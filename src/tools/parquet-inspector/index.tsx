@@ -64,18 +64,28 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
     setInspection(null);
     setConversion(null);
     setError(null);
-    if (!files[0]) return;
+    if (!files[0]) {
+      setBusy(false);
+      return;
+    }
 
+    let stale = false;
+    const file = files[0].file;
     void (async () => {
       setBusy(true);
       try {
-        setInspection(await inspectParquet(files[0].file));
+        const next = await inspectParquet(file);
+        if (!stale) setInspection(next);
       } catch (inspectError) {
-        setError(engineErrorMessage(inspectError, "Parquet inspection failed"));
+        if (!stale) setError(engineErrorMessage(inspectError, "Parquet inspection failed"));
       } finally {
-        setBusy(false);
+        if (!stale) setBusy(false);
       }
     })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   const compressionSummary = useMemo(() => {
