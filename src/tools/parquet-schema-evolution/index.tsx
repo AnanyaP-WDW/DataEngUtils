@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
@@ -64,25 +64,35 @@ export function ParquetSchemaEvolutionTool(_props: ToolComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const compare = useCallback(async () => {
-    if (files.length !== 2) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setDiff(await compareParquetSchemas(files[0].file, files[1].file, mode));
-    } catch (compareError) {
-      setError(engineErrorMessage(compareError, "Comparison failed"));
-      setDiff(null);
-    } finally {
-      setBusy(false);
-    }
-  }, [files, mode]);
-
   useEffect(() => {
     setDiff(null);
     setError(null);
-    if (files.length === 2) void compare();
-  }, [files, mode, compare]);
+    if (files.length !== 2) {
+      setBusy(false);
+      return;
+    }
+
+    let stale = false;
+    const [oldFile, newFile] = [files[0].file, files[1].file];
+    void (async () => {
+      setBusy(true);
+      try {
+        const next = await compareParquetSchemas(oldFile, newFile, mode);
+        if (!stale) setDiff(next);
+      } catch (compareError) {
+        if (!stale) {
+          setError(engineErrorMessage(compareError, "Comparison failed"));
+          setDiff(null);
+        }
+      } finally {
+        if (!stale) setBusy(false);
+      }
+    })();
+
+    return () => {
+      stale = true;
+    };
+  }, [files, mode]);
 
   const modeHint = MODES.find((option) => option.value === mode)?.hint;
 

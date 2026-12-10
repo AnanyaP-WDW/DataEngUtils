@@ -63,17 +63,24 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
     setFilterSummary(null);
     if (!files[0]) return;
 
+    let stale = false;
+    const file = files[0].file;
     void (async () => {
       try {
-        const preview = await previewParquetSchema(files[0].file);
+        const preview = await previewParquetSchema(file);
+        if (stale) return;
         setFields(preview.fields);
         setConditions([
           { column: preview.fields[0]?.name ?? "", op: "eq", value: "" },
         ]);
       } catch (previewError) {
-        setError(engineErrorMessage(previewError, "Schema preview failed"));
+        if (!stale) setError(engineErrorMessage(previewError, "Schema preview failed"));
       }
     })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   const explain = useCallback(async () => {

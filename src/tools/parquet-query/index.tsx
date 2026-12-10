@@ -66,18 +66,25 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
     setError(null);
     if (!files[0]) return;
 
+    let stale = false;
+    const file = files[0].file;
     void (async () => {
       try {
-        const preview = await previewParquetSchema(files[0].file);
+        const preview = await previewParquetSchema(file);
+        if (stale) return;
         setFields(preview.fields);
         setSelectedColumns(new Set(preview.fields.map((field) => field.name)));
         setConditions([
           { column: preview.fields[0]?.name ?? "", op: "eq", value: "" },
         ]);
       } catch (previewError) {
-        setError(engineErrorMessage(previewError, "Schema preview failed"));
+        if (!stale) setError(engineErrorMessage(previewError, "Schema preview failed"));
       }
     })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   const toggleColumn = useCallback((name: string) => {

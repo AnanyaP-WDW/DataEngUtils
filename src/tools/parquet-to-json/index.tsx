@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CopyButton } from "../../components/CopyButton";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
@@ -26,31 +26,40 @@ export function ParquetToJsonTool(_props: ToolComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const convert = useCallback(async () => {
-    if (!files[0]) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await parquetToJson(files[0].file, mode);
-      setBytes(result.bytes);
-      setOutput(new TextDecoder().decode(result.bytes));
-      setOutputName(outputNameFor(files[0].file.name, "json"));
-    } catch (convertError) {
-      setError(engineErrorMessage(convertError, "Conversion failed"));
-      setBytes(null);
-      setOutput("");
-    } finally {
-      setBusy(false);
-    }
-  }, [files, mode]);
-
   useEffect(() => {
     setOutput("");
     setBytes(null);
     setError(null);
-    if (!files[0]) return;
-    void convert();
-  }, [files, mode, convert]);
+    if (!files[0]) {
+      setBusy(false);
+      return;
+    }
+
+    let stale = false;
+    const file = files[0].file;
+    void (async () => {
+      setBusy(true);
+      try {
+        const result = await parquetToJson(file, mode);
+        if (stale) return;
+        setBytes(result.bytes);
+        setOutput(new TextDecoder().decode(result.bytes));
+        setOutputName(outputNameFor(file.name, "json"));
+      } catch (convertError) {
+        if (!stale) {
+          setError(engineErrorMessage(convertError, "Conversion failed"));
+          setBytes(null);
+          setOutput("");
+        }
+      } finally {
+        if (!stale) setBusy(false);
+      }
+    })();
+
+    return () => {
+      stale = true;
+    };
+  }, [files, mode]);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4">

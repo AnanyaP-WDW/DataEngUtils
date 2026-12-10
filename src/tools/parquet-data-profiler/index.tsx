@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
@@ -63,25 +63,36 @@ export function ParquetDataProfilerTool(_props: ToolComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const run = useCallback(async () => {
-    if (!files[0]) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setResult(await profileParquet(files[0].file, Number(sample)));
-    } catch (profileError) {
-      setError(engineErrorMessage(profileError, "Profiling failed"));
-      setResult(null);
-    } finally {
-      setBusy(false);
-    }
-  }, [files, sample]);
-
   useEffect(() => {
     setResult(null);
     setError(null);
-    if (files[0]) void run();
-  }, [files, sample, run]);
+    if (!files[0]) {
+      setBusy(false);
+      return;
+    }
+
+    let stale = false;
+    const file = files[0].file;
+    const sampleCap = Number(sample);
+    void (async () => {
+      setBusy(true);
+      try {
+        const next = await profileParquet(file, sampleCap);
+        if (!stale) setResult(next);
+      } catch (profileError) {
+        if (!stale) {
+          setError(engineErrorMessage(profileError, "Profiling failed"));
+          setResult(null);
+        }
+      } finally {
+        if (!stale) setBusy(false);
+      }
+    })();
+
+    return () => {
+      stale = true;
+    };
+  }, [files, sample]);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-auto p-4">
