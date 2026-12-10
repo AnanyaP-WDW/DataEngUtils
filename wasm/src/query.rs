@@ -226,38 +226,40 @@ fn evaluate(batch: &RecordBatch, filter: &Filter) -> EngineResult<BooleanArray> 
     }
 }
 
-fn count_matched(batches: &[RecordBatch], query: &Query) -> EngineResult<usize> {
-    let Some(filter) = &query.filter else {
-        return Ok(batches.iter().map(RecordBatch::num_rows).sum());
+fn filter_batches(
+    batches: &[RecordBatch],
+    filter: Option<&Filter>,
+) -> EngineResult<(Vec<RecordBatch>, usize)> {
+    let Some(filter) = filter else {
+        let matched = batches.iter().map(RecordBatch::num_rows).sum();
+        return Ok((batches.to_vec(), matched));
     };
-    let mut total = 0usize;
+
+    let mut filtered: Vec<RecordBatch> = Vec::with_capacity(batches.len());
+    let mut matched = 0usize;
     for batch in batches {
-        total += evaluate(batch, filter)?
-            .iter()
-            .filter(|value| value == &Some(true))
-            .count();
+        let mask = evaluate(batch, filter)?;
+        let kept = filter_record_batch(batch, &mask).map_err(|error| err("query-filter", error))?;
+        matched += kept.num_rows();
+        if kept.num_rows() > 0 {
+            filtered.push(kept);
+        }
     }
-    Ok(total)
+    Ok((filtered, matched))
 }
 
 // ---------------------------------------------------------------------------
 // Execution
 // ---------------------------------------------------------------------------
 
-/// Apply the query (project -> filter -> offset/limit) and return one batch.
-pub fn run_query(
+/// Apply the query (filter -> project -> offset/limit) and return one batch
+/// plus the total number of rows matching the filter before offset/limit.
+fn run_query_with_count(
     schema: &SchemaRef,
     batches: &[RecordBatch],
     query: &Query,
-) -> EngineResult<RecordBatch> {
-    let mut filtered: Vec<RecordBatch> = Vec::with_capacity(batches.len());
-    for batch in batches {
-        let mask = match &query.filter {
-            Some(filter) => evaluate(batch, filter)?,
-            None => BooleanArray::from(vec![true; batch.num_rows()]),
-        };
-        filtered.push(filter_record_batch(batch, &mask).map_err(|error| err("query-filter", error))?);
-    }
+) -> EngineResult<(RecordBatch, usize)> {
+    let (filtered, matched) = filter_batches(batches, query.filter.as_ref())?;
 
     let (out_schema, projected) = if query.select.is_empty() {
         (schema.clone(), filtered)
@@ -276,7 +278,16 @@ pub fn run_query(
     let length = query
         .limit
         .map_or(total - offset, |limit| limit.min(total - offset));
-    Ok(merged.slice(offset, length))
+    Ok((merged.slice(offset, length), matched))
+}
+
+/// Apply the query (project -> filter -> offset/limit) and return one batch.
+pub fn run_query(
+    schema: &SchemaRef,
+    batches: &[RecordBatch],
+    query: &Query,
+) -> EngineResult<RecordBatch> {
+    Ok(run_query_with_count(schema, batches, query)?.0)
 }
 
 fn empty_batch(schema: &SchemaRef) -> EngineResult<RecordBatch> {
@@ -298,8 +309,7 @@ pub fn query_preview(_name: &str, bytes: &[u8], query: &Query) -> EngineResult<Q
         .map_err(|error| err("parquet-read", error))?;
 
     let total_rows: usize = batches.iter().map(RecordBatch::num_rows).sum();
-    let matched_rows = count_matched(&batches, query)?;
-    let result = run_query(&schema, &batches, query)?;
+    let (result, matched_rows) = run_query_with_count(&schema, &batches, query)?;
 
     let columns = result
         .schema()

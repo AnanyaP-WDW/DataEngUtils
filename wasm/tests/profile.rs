@@ -122,3 +122,37 @@ fn samples_when_capped() {
     // ids 0..9 are distinct, so the sample sees 10 distinct values.
     assert_eq!(column(&result.columns, "id").distinct, Some(10));
 }
+
+fn write_float_parquet(values: Vec<f64>) -> Vec<u8> {
+    let schema = Arc::new(Schema::new(vec![Field::new("x", DataType::Float64, false)]));
+    let batch = RecordBatch::try_new(
+        schema.clone(),
+        vec![Arc::new(Float64Array::from(values)) as ArrayRef],
+    )
+    .unwrap();
+    let mut buffer = Vec::new();
+    let mut writer = ArrowWriter::try_new(&mut buffer, schema, None).unwrap();
+    writer.write(&batch).unwrap();
+    writer.close().unwrap();
+    buffer
+}
+
+#[test]
+fn numeric_stddev_avoids_catastrophic_cancellation_and_nan_poisoning() {
+    let high_offset = write_float_parquet(vec![1e9 + 1.0, 1e9 + 2.0, 1e9 + 3.0]);
+    let result = profile_parquet(&high_offset, 0).unwrap();
+    let x = column(&result.columns, "x");
+    let stddev = x.stddev.expect("stddev present");
+    let expected = (2.0_f64 / 3.0).sqrt();
+    assert!(
+        (stddev - expected).abs() < 1e-6,
+        "expected stddev ~{expected}, got {stddev}"
+    );
+
+    let with_nan = write_float_parquet(vec![1.0, f64::NAN, 3.0, f64::INFINITY]);
+    let nan_result = profile_parquet(&with_nan, 0).unwrap();
+    let nx = column(&nan_result.columns, "x");
+    assert_eq!(nx.mean, Some(2.0));
+    assert_eq!(nx.stddev, Some(1.0));
+    assert_eq!(nx.histogram.as_ref().unwrap().bins.iter().sum::<usize>(), 2);
+}

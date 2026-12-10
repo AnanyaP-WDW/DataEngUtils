@@ -25,11 +25,16 @@ pub fn parquet_to_json(bytes: &[u8], mode: &str) -> EngineResult<ConversionOutpu
             })
         }
         "schema_preview" => {
-            let batches = read_all(builder)?;
-            let total_rows = batches.iter().map(RecordBatch::num_rows).sum::<usize>();
+            let total_rows = builder.metadata().file_metadata().num_rows().max(0) as usize;
+            let reader = builder
+                .with_limit(PREVIEW_ROWS)
+                .build()
+                .map_err(|error| err("parquet-read", error))?;
+            let batches = reader
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| err("parquet-read", error))?;
             let merged = concat_or_empty(&schema, batches)?;
-            let preview = merged.slice(0, merged.num_rows().min(PREVIEW_ROWS));
-            let preview_value = json_value(&[preview])?;
+            let preview_value = json_value(&[merged])?;
             let value = serde_json::json!({ "schema": fields, "preview": preview_value });
             let output = serde_json::to_vec_pretty(&value).map_err(|error| err("json", error))?;
             Ok(ConversionOutput {
@@ -78,7 +83,7 @@ fn concat_or_empty(schema: &SchemaRef, batches: Vec<RecordBatch>) -> EngineResul
     concat_batches(schema, &batches).map_err(|error| err("json-concat", error))
 }
 
-pub(crate) fn json_bytes(batches: &[RecordBatch]) -> EngineResult<Vec<u8>> {
+fn json_value(batches: &[RecordBatch]) -> EngineResult<serde_json::Value> {
     let mut buffer = Vec::new();
     {
         let mut writer = arrow_json::ArrayWriter::new(&mut buffer);
@@ -88,12 +93,10 @@ pub(crate) fn json_bytes(batches: &[RecordBatch]) -> EngineResult<Vec<u8>> {
             .map_err(|error| err("json-write", error))?;
         writer.finish().map_err(|error| err("json-write", error))?;
     }
-    let value: serde_json::Value =
-        serde_json::from_slice(&buffer).map_err(|error| err("json", error))?;
-    serde_json::to_vec_pretty(&value).map_err(|error| err("json", error))
+    serde_json::from_slice(&buffer).map_err(|error| err("json", error))
 }
 
-fn json_value(batches: &[RecordBatch]) -> EngineResult<serde_json::Value> {
-    let bytes = json_bytes(batches)?;
-    serde_json::from_slice(&bytes).map_err(|error| err("json", error))
+pub(crate) fn json_bytes(batches: &[RecordBatch]) -> EngineResult<Vec<u8>> {
+    let value = json_value(batches)?;
+    serde_json::to_vec_pretty(&value).map_err(|error| err("json", error))
 }
