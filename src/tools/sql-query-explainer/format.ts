@@ -1,5 +1,7 @@
-import { Parser } from "node-sql-parser";
+import { Parser } from "node-sql-parser/build/postgresql";
 import type { ToolErrorInfo } from "../../lib/tool-types";
+
+const parser = new Parser();
 
 interface TableRef {
   name: string;
@@ -100,7 +102,6 @@ export function explainSql(input: string): { output?: string; error?: ToolErrorI
   const trimmed = input.trim();
   if (!trimmed) return { output: "" };
 
-  const parser = new Parser();
   let ast: unknown;
   try {
     ast = parser.astify(trimmed, { database: "PostgreSQL" });

@@ -37,8 +37,24 @@ const scope = self as unknown as WorkerScope;
 
 let ready: Promise<unknown> | null = null;
 function ensureReady(): Promise<unknown> {
-  ready ??= init({ module_or_path: wasmUrl });
+  if (!ready) {
+    ready = init({ module_or_path: wasmUrl }).catch((error) => {
+      // Clear cached rejection so a transient fetch/network hiccup can recover.
+      ready = null;
+      throw error;
+    });
+  }
   return ready;
+}
+
+function outputTransfers(result: unknown): Transferable[] {
+  if (result && typeof result === "object" && "bytes" in result) {
+    const bytes = (result as { bytes?: unknown }).bytes;
+    if (bytes instanceof Uint8Array && bytes.buffer instanceof ArrayBuffer) {
+      return [bytes.buffer];
+    }
+  }
+  return [];
 }
 
 function normalizeConversion(value: unknown): {
@@ -206,7 +222,8 @@ scope.onmessage = async (event: MessageEvent) => {
   };
   try {
     await ensureReady();
-    scope.postMessage({ id, ok: true, result: run(id, op, payload) });
+    const result = run(id, op, payload);
+    scope.postMessage({ id, ok: true, result }, outputTransfers(result));
   } catch (error) {
     scope.postMessage({ id, ok: false, error: normalizeError(error) });
   }
