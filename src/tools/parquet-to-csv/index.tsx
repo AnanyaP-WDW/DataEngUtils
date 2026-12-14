@@ -11,6 +11,7 @@ import {
   type FieldInfo,
 } from "../../lib/engine";
 import { downloadBlob, outputNameFor } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 import { DEFAULT_DELIMITER, DELIMITER_OPTIONS, ROW_LIMIT_OPTIONS } from "./config";
 
@@ -22,7 +23,7 @@ interface Conversion {
   inputSizeBytes: number;
 }
 
-export function ParquetToCsvTool(_props: ToolComponentProps) {
+export function ParquetToCsvTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [schema, setSchema] = useState<FieldInfo[]>([]);
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(new Set());
@@ -116,6 +117,8 @@ export function ParquetToCsvTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.ordersParquet}
+        autoLoadSample={autoLoadSample}
       />
 
       {schema.length > 0 && (

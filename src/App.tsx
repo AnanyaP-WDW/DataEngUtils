@@ -24,10 +24,18 @@ const COMMERCIAL_URL = `${REPO_URL}/blob/main/COMMERCIAL.md`;
 const CONSULTING_URL = "https://ananyapathak.xyz/consulting?ref=dataengutils";
 const TEAMPOCKET_URL = "https://teampocket.ananyapathak.xyz/";
 
+const HOME_SAMPLE_SHORTCUTS: { toolId: string; label: string }[] = [
+  { toolId: "parquet-query", label: "Query Parquet" },
+  { toolId: "parquet-data-profiler", label: "Profile Parquet" },
+  { toolId: "parquet-file-repair", label: "Repair Parquet" },
+  { toolId: "avro-file-inspector", label: "Inspect Avro" },
+];
+
 function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [pendingInput, setPendingInput] = useState<string | undefined>();
+  const [autoLoadSample, setAutoLoadSample] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemeMode>("dark");
   const [splitPaneRatio, setSplitPaneRatio] = useState(0.5);
@@ -100,6 +108,14 @@ function App() {
     track("Tool Opened", { tool: toolId });
     setActiveToolId(toolId);
     setPendingInput(undefined);
+    setAutoLoadSample(false);
+  }, []);
+
+  const handleTrySample = useCallback((toolId: string) => {
+    track("Tool Opened", { tool: toolId });
+    setActiveToolId(toolId);
+    setPendingInput(undefined);
+    setAutoLoadSample(true);
   }, []);
 
   if (!ready) {
@@ -140,11 +156,12 @@ function App() {
               }
             >
               <ActiveToolComponent
-                key={`${activeToolId}:${pendingInput ?? ""}`}
+                key={`${activeToolId}:${pendingInput ?? ""}:${autoLoadSample ? "sample" : ""}`}
                 theme={resolvedTheme}
                 splitPaneRatio={splitPaneRatio}
                 onSplitPaneRatioChange={handleSplitPaneRatioChange}
                 initialInput={pendingInput}
+                autoLoadSample={autoLoadSample}
               />
             </Suspense>
           ) : searchQuery ? (
@@ -166,6 +183,23 @@ function App() {
               <p className="mt-2 text-xs text-[var(--text-muted)]">
                 Search a tool above, or pick one from the sidebar.
               </p>
+              <div className="mt-3 flex flex-col items-center gap-2">
+                <p className="text-xs text-[var(--text-muted)]">
+                  Or jump in with a bundled sample file:
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {HOME_SAMPLE_SHORTCUTS.map((shortcut) => (
+                    <button
+                      key={shortcut.toolId}
+                      type="button"
+                      onClick={() => handleTrySample(shortcut.toolId)}
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-[background-color,border-color] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                    >
+                      {shortcut.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
                 <a
                   href={LANDING_URL}

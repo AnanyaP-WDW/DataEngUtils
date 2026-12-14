@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { ToolError } from "../../components/ToolError";
@@ -13,6 +13,7 @@ import {
   type SchemaValidationResult,
 } from "../../lib/engine";
 import { downloadBlob, fileName, formatBytes } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 import {
   COMPRESSION_OPTIONS,
@@ -36,7 +37,7 @@ function defaultMergedName(files: SelectedFile[]): string {
   return `${base || first}_merged.parquet`;
 }
 
-export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
+export function MergeCsvsToParquetTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [hasHeader, setHasHeader] = useState(true);
   const [compression, setCompression] = useState<ParquetCompression>(DEFAULT_COMPRESSION);
@@ -48,12 +49,50 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
   const [conversion, setConversion] = useState<Conversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const pendingSampleRun = useRef(false);
+
+  const handleSampleLoaded = useCallback(() => {
+    pendingSampleRun.current = true;
+  }, []);
 
   useEffect(() => {
     setValidation(null);
     setConversion(null);
     setError(null);
     setProgress(null);
+    const runSample = pendingSampleRun.current;
+    pendingSampleRun.current = false;
+    if (files.length === 0 || !runSample) {
+      setBusy(false);
+      return;
+    }
+
+    let stale = false;
+    const rawFiles = files.map((entry) => entry.file);
+    setHasHeader(true);
+    setDelimiter("auto");
+    setSkipRows(0);
+    void (async () => {
+      setBusy(true);
+      try {
+        const report = await validateMergeSchemas(rawFiles, {
+          hasHeader: true,
+          delimiter: "auto",
+          skipRows: 0,
+        });
+        if (!stale) setValidation(report);
+      } catch (validationError) {
+        if (!stale) {
+          setError(engineErrorMessage(validationError, "Schema validation failed"));
+        }
+      } finally {
+        if (!stale) setBusy(false);
+      }
+    })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   const validateSchemas = useCallback(async () => {
@@ -122,6 +161,9 @@ export function MergeCsvsToParquetTool(_props: ToolComponentProps) {
         accept={[".csv", ".tsv", ".txt"]}
         multiple
         label="Drop CSV files in order or browse"
+        sample={SAMPLES.mergeCsvs}
+        onSampleLoaded={handleSampleLoaded}
+        autoLoadSample={autoLoadSample}
       />
 
       <fieldset className="space-y-2 text-sm text-[var(--text-secondary)]">

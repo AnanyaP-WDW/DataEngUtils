@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MAX_SIZE_BYTES,
   MAX_TOTAL_BYTES,
@@ -8,6 +8,7 @@ import {
   formatBytes,
   selectFiles,
 } from "../lib/files";
+import { loadSampleFiles, type SampleSpec } from "../lib/samples";
 
 export interface SelectedFile {
   file: File;
@@ -20,6 +21,9 @@ interface FileToolZoneProps {
   multiple?: boolean;
   label?: string;
   className?: string;
+  sample?: SampleSpec;
+  onSampleLoaded?: (files: SelectedFile[]) => void;
+  autoLoadSample?: boolean;
 }
 
 function buildNotice(
@@ -53,10 +57,16 @@ export function FileToolZone({
   multiple = false,
   label = "Drop files or browse",
   className = "",
+  sample,
+  onSampleLoaded,
+  autoLoadSample = false,
 }: FileToolZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoLoadedRef = useRef(false);
+  const sampleAbortRef = useRef<AbortController | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadingSample, setLoadingSample] = useState(false);
 
   const addFiles = useCallback(
     (incoming: File[]) => {
@@ -77,9 +87,52 @@ export function FileToolZone({
     [files, multiple, onFilesChange],
   );
 
+  const handleLoadSample = useCallback(async () => {
+    if (!sample) return;
+    sampleAbortRef.current?.abort();
+    const controller = new AbortController();
+    sampleAbortRef.current = controller;
+
+    setLoadingSample(true);
+    setNotice(null);
+    try {
+      const loaded = await loadSampleFiles(sample, controller.signal);
+      if (controller.signal.aborted) return;
+      const selected = loaded.map((file) => ({ file }));
+      onSampleLoaded?.(selected);
+      onFilesChange(selected);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not load sample file.";
+      setNotice(message);
+    } finally {
+      if (!controller.signal.aborted) setLoadingSample(false);
+    }
+  }, [onFilesChange, onSampleLoaded, sample]);
+
+  useEffect(() => {
+    return () => {
+      sampleAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoLoadSample || !sample || autoLoadedRef.current || files.length > 0) {
+      return;
+    }
+    autoLoadedRef.current = true;
+    void handleLoadSample();
+  }, [autoLoadSample, files.length, handleLoadSample, sample]);
+
   const browse = useCallback(() => {
     inputRef.current?.click();
   }, []);
+
+  const defaultSampleButtonLabel =
+    sample && sample.files.length > 1 ? "Load sample files" : "Load sample file";
 
   return (
     <div className="space-y-2">
@@ -133,6 +186,27 @@ export function FileToolZone({
           Everything stays on your device.
         </p>
       </div>
+
+      {sample && files.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs">
+          <span className="text-[var(--text-muted)]">
+            No file handy? Try{" "}
+            <span className="font-mono text-[var(--text-secondary)]">
+              {sample.description}
+            </span>
+          </span>
+          <button
+            type="button"
+            disabled={loadingSample}
+            onClick={() => void handleLoadSample()}
+            className="shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-input)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
+          >
+            {loadingSample
+              ? "Loading sample…"
+              : (sample.buttonLabel ?? defaultSampleButtonLabel)}
+          </button>
+        </div>
+      )}
 
       {notice && (
         <p role="status" className="text-xs text-[var(--text-muted)]">

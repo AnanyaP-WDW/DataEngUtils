@@ -14,6 +14,7 @@ import {
 import type { ToolComponentProps } from "../../lib/tool-types";
 import { downloadBlob, outputNameFor } from "../../lib/files";
 import { formatBytes } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 
 interface Conversion {
   bytes: Uint8Array;
@@ -53,7 +54,7 @@ function PreviewTable({ table }: { table: PreviewTableData }) {
   );
 }
 
-export function ParquetInspectorTool(_props: ToolComponentProps) {
+export function ParquetInspectorTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [inspection, setInspection] = useState<ParquetInspectResult | null>(null);
   const [conversion, setConversion] = useState<Conversion | null>(null);
@@ -136,6 +137,8 @@ export function ParquetInspectorTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.ordersParquet}
+        autoLoadSample={autoLoadSample}
       />
 
       {busy && <Busy label="Inspecting file..." />}

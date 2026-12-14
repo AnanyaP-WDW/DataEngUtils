@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { ToolError } from "../../components/ToolError";
@@ -9,6 +9,7 @@ import {
   type RepairResult,
 } from "../../lib/engine";
 import { downloadBlob, outputNameFor } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 const POLICIES: { value: RepairPolicy; label: string; hint: string }[] = [
@@ -20,12 +21,50 @@ function repairedName(inputName: string): string {
   return outputNameFor(inputName, "parquet").replace(/\.parquet$/i, "-repaired.parquet");
 }
 
-export function ParquetFileRepairTool(_props: ToolComponentProps) {
+export function ParquetFileRepairTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [policy, setPolicy] = useState<RepairPolicy>("skip");
   const [result, setResult] = useState<RepairResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const pendingSampleRun = useRef(false);
+
+  const handleSampleLoaded = useCallback(() => {
+    pendingSampleRun.current = true;
+  }, []);
+
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+    const runSample = pendingSampleRun.current;
+    pendingSampleRun.current = false;
+    if (!files[0] || !runSample) {
+      setBusy(false);
+      return;
+    }
+
+    let stale = false;
+    const file = files[0].file;
+    setPolicy("skip");
+    void (async () => {
+      setBusy(true);
+      try {
+        const repaired = await repairParquet(file, "skip");
+        if (!stale) setResult(repaired);
+      } catch (repairError) {
+        if (!stale) {
+          setError(engineErrorMessage(repairError, "Repair failed"));
+          setResult(null);
+        }
+      } finally {
+        if (!stale) setBusy(false);
+      }
+    })();
+
+    return () => {
+      stale = true;
+    };
+  }, [files]);
 
   const repair = useCallback(async () => {
     if (!files[0]) return;
@@ -55,6 +94,9 @@ export function ParquetFileRepairTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.damagedParquet}
+        onSampleLoaded={handleSampleLoaded}
+        autoLoadSample={autoLoadSample}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

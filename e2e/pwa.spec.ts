@@ -61,5 +61,10 @@ test("works fully offline after the first load, including the wasm engine", asyn
   await expect(page.getByRole("cell", { name: "id", exact: true }).first()).toBeVisible();
   await expect(page.getByText("Polars")).toBeVisible();
 
+  // ...and bundled sample files are precached so 1-click samples work offline too.
+  await page.getByRole("button", { name: "Avro File Inspector" }).click();
+  await page.getByRole("button", { name: "Load sample file" }).click();
+  await expect(page.getByRole("cell", { name: "amount_cents", exact: true })).toBeVisible();
+
   await context.setOffline(false);
 });
