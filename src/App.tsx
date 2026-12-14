@@ -118,6 +118,14 @@ function App() {
     setAutoLoadSample(true);
   }, []);
 
+  const handleGoHome = useCallback(() => {
+    setActiveToolId(null);
+    setPendingInput(undefined);
+    setAutoLoadSample(false);
+    setSearchQuery("");
+    setSidebarOpen(false);
+  }, []);
+
   if (!ready) {
     return (
       <div className="flex h-full items-center justify-center bg-[var(--bg-app)] text-sm text-[var(--text-muted)]">
@@ -135,6 +143,7 @@ function App() {
         onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
+        onGoHome={handleGoHome}
       />
 
       <div className="flex min-h-0 flex-1 bg-[var(--bg-app)]">
