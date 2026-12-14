@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { Busy } from "../../components/Spinner";
 import { FilterBuilder } from "../../components/FilterBuilder";
@@ -18,6 +18,7 @@ import {
   type FilterCondition,
   type FilterMode,
 } from "../../lib/filter";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 function StatusBadge({ group }: { group: RowGroupPrune }) {
@@ -44,7 +45,7 @@ function statsText(group: RowGroupPrune): string {
     .join("  ·  ");
 }
 
-export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
+export function ParquetRowGroupPrunerTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [conditions, setConditions] = useState<FilterCondition[]>([
@@ -55,13 +56,23 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
   const [filterSummary, setFilterSummary] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const pendingSampleRun = useRef(false);
+
+  const handleSampleLoaded = useCallback(() => {
+    pendingSampleRun.current = true;
+  }, []);
 
   useEffect(() => {
     setFields([]);
     setResult(null);
     setError(null);
     setFilterSummary(null);
-    if (!files[0]) return;
+    const runSample = pendingSampleRun.current;
+    pendingSampleRun.current = false;
+    if (!files[0]) {
+      setBusy(false);
+      return;
+    }
 
     let stale = false;
     const file = files[0].file;
@@ -69,10 +80,31 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
       try {
         const preview = await previewParquetSchema(file);
         if (stale) return;
+        const initialConditions: FilterCondition[] =
+          runSample && preview.fields.some((field) => field.name === "order_id")
+            ? [{ column: "order_id", op: "gt", value: "1120" }]
+            : [{ column: preview.fields[0]?.name ?? "", op: "eq", value: "" }];
         setFields(preview.fields);
-        setConditions([
-          { column: preview.fields[0]?.name ?? "", op: "eq", value: "" },
-        ]);
+        setMode("and");
+        setConditions(initialConditions);
+
+        if (runSample) {
+          const filter = buildFilter(initialConditions, "and", preview.fields);
+          if (filter) {
+            setBusy(true);
+            try {
+              const prune = await pruneRowGroups(file, filter);
+              if (!stale) {
+                setResult(prune);
+                setFilterSummary(describeFilter(filter));
+              }
+            } catch (pruneError) {
+              if (!stale) setError(engineErrorMessage(pruneError, "Pruning failed"));
+            } finally {
+              if (!stale) setBusy(false);
+            }
+          }
+        }
       } catch (previewError) {
         if (!stale) setError(engineErrorMessage(previewError, "Schema preview failed"));
       }
@@ -132,6 +164,9 @@ export function ParquetRowGroupPrunerTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.ordersParquet}
+        onSampleLoaded={handleSampleLoaded}
+        autoLoadSample={autoLoadSample}
       />
 
       {fields.length > 0 && (

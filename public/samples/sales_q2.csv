@@ -1,0 +1,13 @@
+order_id,order_date,region,amount_usd,status,discount_code
+1013,2025-04-02,us-east,275.00,completed,SPRING15
+1014,2025-04-08,eu-west,92.50,shipped,
+1015,2025-04-16,us-west,499.99,completed,VIP10
+1016,2025-04-24,ap-south,64.00,completed,
+1017,2025-05-03,us-east,330.40,completed,LAUNCH20
+1018,2025-05-12,eu-west,155.00,pending,
+1019,2025-05-20,us-west,780.00,completed,VIP10
+1020,2025-05-29,us-east,42.50,refunded,
+1021,2025-06-05,ap-south,215.00,completed,FREESHIP
+1022,2025-06-14,eu-west,388.75,completed,
+1023,2025-06-21,us-east,129.99,shipped,SPRING15
+1024,2025-06-28,us-west,264.00,completed,

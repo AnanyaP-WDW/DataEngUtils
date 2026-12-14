@@ -10,6 +10,7 @@ import {
   type PreviewTable as PreviewTableData,
 } from "../../lib/engine";
 import { formatBytes } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 function PreviewTable({ table }: { table: PreviewTableData }) {
@@ -43,7 +44,7 @@ function PreviewTable({ table }: { table: PreviewTableData }) {
   );
 }
 
-export function AvroFileInspectorTool(_props: ToolComponentProps) {
+export function AvroFileInspectorTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [inspection, setInspection] = useState<AvroInspectResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +91,8 @@ export function AvroFileInspectorTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".avro"]}
         label="Drop Avro or browse"
+        sample={SAMPLES.eventsAvro}
+        autoLoadSample={autoLoadSample}
       />
 
       {busy && <Busy label="Inspecting file..." />}

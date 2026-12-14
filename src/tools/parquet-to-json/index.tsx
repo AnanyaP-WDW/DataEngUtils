@@ -9,6 +9,7 @@ import {
   type JsonMode,
 } from "../../lib/engine";
 import { downloadBlob, outputNameFor } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 const MODE_OPTIONS: { value: JsonMode; label: string }[] = [
@@ -17,7 +18,7 @@ const MODE_OPTIONS: { value: JsonMode; label: string }[] = [
   { value: "rows", label: "All rows" },
 ];
 
-export function ParquetToJsonTool(_props: ToolComponentProps) {
+export function ParquetToJsonTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [mode, setMode] = useState<JsonMode>("schema_preview");
   const [output, setOutput] = useState("");
@@ -77,6 +78,8 @@ export function ParquetToJsonTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.ordersParquet}
+        autoLoadSample={autoLoadSample}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

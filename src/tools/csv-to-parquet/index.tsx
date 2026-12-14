@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileToolResult } from "../../components/FileToolResult";
 import { FileToolZone, type SelectedFile } from "../../components/FileToolZone";
 import { SchemaTable } from "../../components/SchemaTable";
@@ -12,6 +12,7 @@ import {
   type ParquetCompression,
 } from "../../lib/engine";
 import { downloadBlob, outputNameFor } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 import {
   COMPRESSION_OPTIONS,
@@ -27,7 +28,7 @@ interface Conversion {
   inputSizeBytes: number;
 }
 
-export function CsvToParquetTool(_props: ToolComponentProps) {
+export function CsvToParquetTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [hasHeader, setHasHeader] = useState(true);
   const [compression, setCompression] = useState<ParquetCompression>(DEFAULT_COMPRESSION);
@@ -37,11 +38,43 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
   const [conversion, setConversion] = useState<Conversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const pendingSampleRun = useRef(false);
+
+  const handleSampleLoaded = useCallback(() => {
+    pendingSampleRun.current = true;
+  }, []);
 
   useEffect(() => {
     setSchema([]);
     setConversion(null);
     setError(null);
+    const runSample = pendingSampleRun.current;
+    pendingSampleRun.current = false;
+    if (!files[0] || !runSample) {
+      setBusy(false);
+      return;
+    }
+
+    let stale = false;
+    const file = files[0].file;
+    setHasHeader(true);
+    setDelimiter("auto");
+    setSkipRows(0);
+    void (async () => {
+      setBusy(true);
+      try {
+        const preview = await previewCsvSchema(file, true, "auto", 0);
+        if (!stale) setSchema(preview.fields);
+      } catch (previewError) {
+        if (!stale) setError(engineErrorMessage(previewError, "Schema preview failed"));
+      } finally {
+        if (!stale) setBusy(false);
+      }
+    })();
+
+    return () => {
+      stale = true;
+    };
   }, [files]);
 
   const previewSchema = useCallback(async () => {
@@ -99,6 +132,9 @@ export function CsvToParquetTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".csv", ".tsv", ".txt"]}
         label="Drop CSV or browse"
+        sample={SAMPLES.salesCsv}
+        onSampleLoaded={handleSampleLoaded}
+        autoLoadSample={autoLoadSample}
       />
 
       <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--text-secondary)]">

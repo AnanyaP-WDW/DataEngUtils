@@ -21,6 +21,7 @@ import {
   type FilterMode,
 } from "../../lib/filter";
 import { downloadBlob, outputNameFor } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 const LIMIT_OPTIONS = [
@@ -34,7 +35,7 @@ const PREVIEW_LIMIT = 100;
 
 type ExportFormat = "csv" | "parquet" | "json";
 
-export function ParquetQueryTool(_props: ToolComponentProps) {
+export function ParquetQueryTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(new Set());
@@ -49,6 +50,11 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const cancelled = useRef(false);
+  const pendingSampleRun = useRef(false);
+
+  const handleSampleLoaded = useCallback(() => {
+    pendingSampleRun.current = true;
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -64,7 +70,12 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
     setResult(null);
     setIsPreview(false);
     setError(null);
-    if (!files[0]) return;
+    const runSample = pendingSampleRun.current;
+    pendingSampleRun.current = false;
+    if (!files[0]) {
+      setBusy(false);
+      return;
+    }
 
     let stale = false;
     const file = files[0].file;
@@ -72,11 +83,36 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
       try {
         const preview = await previewParquetSchema(file);
         if (stale) return;
+        const allColumns = preview.fields.map((field) => field.name);
+        const initialConditions: FilterCondition[] =
+          runSample && preview.fields.some((field) => field.name === "amount_usd")
+            ? [{ column: "amount_usd", op: "gt", value: "200" }]
+            : [{ column: preview.fields[0]?.name ?? "", op: "eq", value: "" }];
         setFields(preview.fields);
-        setSelectedColumns(new Set(preview.fields.map((field) => field.name)));
-        setConditions([
-          { column: preview.fields[0]?.name ?? "", op: "eq", value: "" },
-        ]);
+        setSelectedColumns(new Set(allColumns));
+        setMode("and");
+        setLimit("all");
+        setConditions(initialConditions);
+
+        if (runSample && allColumns.length > 0) {
+          setBusy(true);
+          try {
+            const next = await queryParquet(file, {
+              select: allColumns,
+              filter: buildFilter(initialConditions, "and", preview.fields),
+              offset: null,
+              limit: null,
+            });
+            if (!stale) {
+              setResult(next);
+              setIsPreview(false);
+            }
+          } catch (queryError) {
+            if (!stale) setError(engineErrorMessage(queryError, "Query failed"));
+          } finally {
+            if (!stale) setBusy(false);
+          }
+        }
       } catch (previewError) {
         if (!stale) setError(engineErrorMessage(previewError, "Schema preview failed"));
       }
@@ -192,6 +228,9 @@ export function ParquetQueryTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.ordersParquet}
+        onSampleLoaded={handleSampleLoaded}
+        autoLoadSample={autoLoadSample}
       />
 
       {fields.length > 0 && (

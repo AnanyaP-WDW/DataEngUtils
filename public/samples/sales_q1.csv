@@ -1,0 +1,13 @@
+order_id,order_date,region,amount_usd,status
+1001,2025-01-04,us-east,149.50,completed
+1002,2025-01-09,eu-west,89.00,completed
+1003,2025-01-15,us-west,312.25,shipped
+1004,2025-01-22,ap-south,45.99,completed
+1005,2025-02-01,us-east,520.00,completed
+1006,2025-02-07,eu-west,74.50,refunded
+1007,2025-02-14,us-east,210.75,completed
+1008,2025-02-23,us-west,128.00,shipped
+1009,2025-03-03,ap-south,640.00,completed
+1010,2025-03-11,us-east,59.99,pending
+1011,2025-03-18,eu-west,415.00,completed
+1012,2025-03-27,us-east,189.25,completed

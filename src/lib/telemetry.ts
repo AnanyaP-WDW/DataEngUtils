@@ -4,6 +4,7 @@ export type TelemetryEvent =
   | "Engine Run"
   | "Engine Error"
   | "File Exported"
+  | "Sample Loaded"
   | "Tool Time";
 
 export type DurationBucket = "0-10s" | "10-30s" | "30-60s" | "1-5m" | "5m+";

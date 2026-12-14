@@ -9,6 +9,7 @@ import {
   type SchemaEvolutionMode,
 } from "../../lib/engine";
 import { fileName } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 const MODES: { value: SchemaEvolutionMode; label: string; hint: string }[] = [
@@ -57,7 +58,7 @@ function DiffSection({
   );
 }
 
-export function ParquetSchemaEvolutionTool(_props: ToolComponentProps) {
+export function ParquetSchemaEvolutionTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [mode, setMode] = useState<SchemaEvolutionMode>("backward");
   const [diff, setDiff] = useState<SchemaDiff | null>(null);
@@ -113,6 +114,8 @@ export function ParquetSchemaEvolutionTool(_props: ToolComponentProps) {
         accept={[".parquet"]}
         multiple
         label="Drop the old file, then the new file"
+        sample={SAMPLES.schemaEvolution}
+        autoLoadSample={autoLoadSample}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

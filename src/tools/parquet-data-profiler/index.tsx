@@ -10,6 +10,7 @@ import {
   type ProfileResult,
 } from "../../lib/engine";
 import { fileName } from "../../lib/files";
+import { SAMPLES } from "../../lib/samples";
 import type { ToolComponentProps } from "../../lib/tool-types";
 
 const SAMPLE_OPTIONS = [
@@ -56,7 +57,7 @@ function number(value: number | null | undefined, digits = 2): string {
   return value == null ? "—" : value.toFixed(digits);
 }
 
-export function ParquetDataProfilerTool(_props: ToolComponentProps) {
+export function ParquetDataProfilerTool({ autoLoadSample }: ToolComponentProps) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [sample, setSample] = useState("0");
   const [result, setResult] = useState<ProfileResult | null>(null);
@@ -108,6 +109,8 @@ export function ParquetDataProfilerTool(_props: ToolComponentProps) {
         onFilesChange={setFiles}
         accept={[".parquet"]}
         label="Drop Parquet or browse"
+        sample={SAMPLES.ordersParquet}
+        autoLoadSample={autoLoadSample}
       />
 
       <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">

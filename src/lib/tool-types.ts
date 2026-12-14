@@ -7,6 +7,7 @@ export interface ToolComponentProps {
   splitPaneRatio: number;
   onSplitPaneRatioChange: (ratio: number) => void;
   initialInput?: string;
+  autoLoadSample?: boolean;
 }
 
 export interface ToolErrorInfo {
