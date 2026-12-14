@@ -9,6 +9,7 @@ interface HeaderProps {
   onToggleTheme: () => void;
   onOpenSettings: () => void;
   onToggleSidebar: () => void;
+  onGoHome: () => void;
 }
 
 export function Header({
@@ -18,6 +19,7 @@ export function Header({
   onToggleTheme,
   onOpenSettings,
   onToggleSidebar,
+  onGoHome,
 }: HeaderProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const themeLabel =
@@ -53,9 +55,16 @@ export function Header({
             />
           </svg>
         </button>
-        <AppLogo className="size-[18px] shrink-0 drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.12)] dark:drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.35)]" />
-        <h1 className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-          DataEngUtils
+        <h1 className="min-w-0">
+          <button
+            type="button"
+            onClick={onGoHome}
+            title="Return to home"
+            className="-ml-1.5 flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)] transition-[background-color] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+          >
+            <AppLogo className="size-[18px] shrink-0 drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.12)] dark:drop-shadow-[0_0.5px_1px_rgba(0,0,0,0.35)]" />
+            <span className="truncate">DataEngUtils</span>
+          </button>
         </h1>
       </div>
 

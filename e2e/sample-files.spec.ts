@@ -13,6 +13,14 @@ test("home panel 1-click sample shortcut opens Parquet Query with live results",
   await expect(page.getByText("orders.parquet")).toBeVisible();
   await expect(page.getByText(/matched of 200 total/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Export CSV" })).toBeVisible();
+
+  // Clicking the DataEngUtils logo returns to the home panel (and clears active search).
+  await page.getByRole("searchbox", { name: "Search tools" }).fill("parquet");
+  await page.getByRole("button", { name: "DataEngUtils" }).click();
+  await expect(
+    page.getByRole("button", { name: "Query Parquet", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search tools" })).toHaveValue("");
 });
 
 test("1-click sample works in Parquet Data Profiler with histograms and nulls", async ({
