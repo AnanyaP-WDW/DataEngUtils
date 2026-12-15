@@ -10,6 +10,16 @@ DataEngUtils is an open-source, offline-first workbench of **35 client-side util
 
 > **Try it now:** [https://app.dataengutils.com/](https://app.dataengutils.com/) · **Website:** [https://dataengutils.com/](https://dataengutils.com/) — no login, no server upload, works offline as a PWA.
 
+<p align="center">
+  <a href="https://app.dataengutils.com/">
+    <img src="./docs/hero.gif" alt="DataEngUtils demo — 1-click Parquet Query, Data Profiler histograms, File Repair, and Row Group Pruner running 100% client-side in WebAssembly" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <sub><strong>1-click Parquet Query, Data Profiler, File Repair &amp; Row Group Pruner</strong> — running locally via Rust + Apache Arrow WASM. <a href="https://www.youtube.com/watch?v=5h_0EcPC0Ss">Watch the full video walkthrough on YouTube ↗</a></sub>
+</p>
+
 ---
 
 ## Why DataEngUtils?

@@ -53,7 +53,7 @@ export function ResultsTable({
   const bottomPad = Math.max(0, (rows.length - end) * ROW_HEIGHT);
 
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="relative min-h-64 flex-1">
       <div
         ref={scrollRef}
         onScroll={updateRange}
