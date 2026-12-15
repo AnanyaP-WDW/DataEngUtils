@@ -293,7 +293,7 @@ export function ParquetQueryTool({ autoLoadSample }: ToolComponentProps) {
       {error && <ToolError error={{ message: error }} />}
 
       {result && (
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <div className="flex min-h-72 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-[var(--text-secondary)]">
               {isPreview && "Preview · "}
